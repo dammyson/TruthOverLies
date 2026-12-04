@@ -19,8 +19,28 @@ if linkage != nil
   use_frameworks! :linkage => linkage.to_sym
 end
 
+# Use Firebase from CocoaPods: its Swift Package version needs dynamic frameworks, and this app links
+# statically. This is also why @react-native-firebase is pinned to v26 (v27 dropped CocoaPods).
+$RNFirebaseDisableSPM = true
+$RNFirebaseAsStaticFramework = true
+
 target 'TruthOverLies' do
   config = use_native_modules!
+
+  # Firebase's Swift code can only import these as modules.
+  %w[FirebaseCore FirebaseCoreExtension FirebaseCoreInternal FirebaseInstallations GoogleDataTransport GoogleUtilities nanopb].each do |name|
+    pod name, :modular_headers => true
+  end
+
+  # Adds the Firebase config to the app once it exists, so the project also builds without it.
+  script_phase :name => 'Copy GoogleService-Info.plist',
+               :always_out_of_date => '1',
+               :script => <<~'SH'
+                 config="$SRCROOT/GodsPlace/GoogleService-Info.plist"
+                 if [ -f "$config" ]; then
+                   cp "$config" "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/"
+                 fi
+               SH
 
   use_react_native!(
     :path => config[:reactNativePath],

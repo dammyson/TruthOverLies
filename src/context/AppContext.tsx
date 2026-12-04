@@ -10,6 +10,7 @@ import React, {
 import * as authApi from '../api/auth';
 import * as devotionsApi from '../api/devotions';
 import * as feelingsApi from '../api/feelings';
+import {forgetThisDevice, usePushNotifications} from '../notifications/push';
 import {feelingsFromIds, normalizeFeelingName, parseFeelingNames} from '../utils/feelings';
 import {ApiError} from '../api/types';
 import storage from '../cache/storage';
@@ -64,6 +65,8 @@ function AppProvider({children}: {children: ReactNode}) {
   const [lastCheckId, setLastCheckId] = useState<number | null>(null);
   const [devotionCards, setDevotionCards] = useState<DevotionCard[]>([]);
   const [savedCards, setSavedCards] = useState<DevotionCard[]>([]);
+
+  usePushNotifications(authToken);
 
   // ── Session restore ──────────────────────────────────────────────────────
 
@@ -252,6 +255,7 @@ function AppProvider({children}: {children: ReactNode}) {
   };
 
   const logout = async (): Promise<void> => {
+    forgetThisDevice();
     setCurrentUser(null);
     setAuthToken(null);
     setFeelingsCatalog([]);

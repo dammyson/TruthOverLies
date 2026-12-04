@@ -67,3 +67,7 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
     }),
   },
 }));
+
+// No Firebase app, as on a build without its config files.
+jest.mock('@react-native-firebase/app', () => ({getApps: () => []}));
+jest.mock('@react-native-firebase/messaging', () => ({}));

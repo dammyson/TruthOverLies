@@ -6,6 +6,7 @@ import LinearGradient from 'react-native-linear-gradient';
 import Svg, {Path} from 'react-native-svg';
 
 import LoginPromptModal from '../../components/LoginPromptModal';
+import NotificationGroupsModal from '../../components/NotificationGroupsModal';
 import ScreenShell from '../../components/ScreenShell';
 import {useAppContext} from '../../context/AppContext';
 import {useTheme} from '../../context/ThemeContext';
@@ -139,6 +140,7 @@ function ProfileScreen() {
   const [journalOpen, setJournalOpen] = useState(false);
   const [entryOpen, setEntryOpen] = useState(false);
   const [editingEntry, setEditingEntry] = useState<Journal | null>(null);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [loginPromptOpen, setLoginPromptOpen] = useState(false);
   const pendingEntry = useRef<{entry: Journal | null} | null>(null);
 
@@ -712,13 +714,15 @@ function ProfileScreen() {
           <View style={styles.settingDivider} />
 
           {/* Notifications */}
-          <Pressable style={({pressed}) => [styles.settingRow, pressed && {opacity: 0.7}]}>
+          <Pressable
+            onPress={() => setNotificationsOpen(true)}
+            style={({pressed}) => [styles.settingRow, pressed && {opacity: 0.7}]}>
             <View style={styles.settingIconWrapper}>
               <BellIcon size={18} color={colors.primaryDark} />
             </View>
             <View style={styles.settingText}>
               <Text style={styles.settingLabel}>Notifications</Text>
-              <Text style={styles.settingValue}>Daily reminders</Text>
+              <Text style={styles.settingValue}>Choose what you hear about</Text>
             </View>
             <ChevronRightIcon color={colors.muted} />
           </Pressable>
@@ -751,6 +755,7 @@ function ProfileScreen() {
         entry={editingEntry}
         onClose={handleEntryClose}
       />
+      <NotificationGroupsModal visible={notificationsOpen} onClose={() => setNotificationsOpen(false)} />
       <LoginPromptModal
         message="Create a free account or log in to edit your profile and keep your journey in sync across devices."
         onClose={() => setLoginPromptOpen(false)}

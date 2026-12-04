@@ -2,6 +2,7 @@ import React, {ReactNode, useMemo} from 'react';
 import {Image, StyleSheet, Text, View} from 'react-native';
 import {LiquidGlassView, isLiquidGlassSupported} from '@callstack/liquid-glass';
 
+import {ENV_LABEL} from '../api/config';
 import {useTheme} from '../context/ThemeContext';
 import {typography} from '../theme/typography';
 import {radius, spacing} from '../theme/spacing';
@@ -30,6 +31,19 @@ function AuthCard({title, subtitle, children}: AuthCardProps) {
           color: colors.primaryDark,
           letterSpacing: 1.5,
           marginBottom: spacing.sm,
+        },
+        envLabel: {
+          position: 'absolute',
+          top: 0,
+          right: 0,
+          overflow: 'hidden',
+          borderRadius: 12,
+          paddingHorizontal: 10,
+          paddingVertical: 4,
+          fontSize: 12,
+          fontWeight: '700',
+          color: '#FFFFFF',
+          backgroundColor: '#B45309',
         },
         heroTitle: {
           fontSize: 30,
@@ -82,6 +96,7 @@ function AuthCard({title, subtitle, children}: AuthCardProps) {
         />
         <Text style={styles.brandName}>TRUTHOVERLIES</Text>
         <Text style={styles.heroTitle}>Begin Your Journey</Text>
+        {ENV_LABEL && <Text style={styles.envLabel}>{ENV_LABEL}</Text>}
       </View>
 
       <View style={[styles.cardWrapper, !isLiquidGlassSupported && styles.cardFallback]}>

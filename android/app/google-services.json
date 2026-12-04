@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "728315745569",
+    "project_id": "tolies",
+    "storage_bucket": "tolies.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:728315745569:android:87894ae7a285b15110da60",
+        "android_client_info": {
+          "package_name": "com.truthoverlies"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDk9UpK8n83eXznvAjoXT9_4gNGg9ZW0Cg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
