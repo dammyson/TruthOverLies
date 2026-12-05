@@ -1,6 +1,7 @@
 import React, {useMemo} from 'react';
 import {
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -177,6 +178,13 @@ function JournalListModal({visible, onClose, onDismiss, onNewEntry, onEditEntry}
   const {colors, isDark} = useTheme();
   const {journals, isLoading} = useJournals();
 
+  // Modal only calls onDismiss on iOS, and the entry sheet opens from it.
+  const dismissOnAndroid = () => {
+    if (Platform.OS === 'android') {
+      onDismiss();
+    }
+  };
+
   const styles = useMemo(
     () =>
       StyleSheet.create({
@@ -324,7 +332,10 @@ function JournalListModal({visible, onClose, onDismiss, onNewEntry, onEditEntry}
               <JournalCard
                 key={j.id}
                 entry={j}
-                onPress={() => onEditEntry(j)}
+                onPress={() => {
+                  onEditEntry(j);
+                  dismissOnAndroid();
+                }}
                 isDark={isDark}
                 colors={colors}
               />
@@ -335,7 +346,10 @@ function JournalListModal({visible, onClose, onDismiss, onNewEntry, onEditEntry}
         <View style={styles.addBar}>
           <Pressable
             style={({pressed}) => [styles.addBtn, pressed && {opacity: 0.85}]}
-            onPress={onNewEntry}>
+            onPress={() => {
+              onNewEntry();
+              dismissOnAndroid();
+            }}>
             <PlusIcon />
             <Text style={styles.addBtnText}>New Entry</Text>
           </Pressable>

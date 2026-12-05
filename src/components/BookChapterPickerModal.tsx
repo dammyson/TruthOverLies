@@ -21,8 +21,10 @@ const {width: SCREEN_WIDTH} = Dimensions.get('window');
 const GRID_PADDING = spacing.md;
 const GRID_GAP = spacing.xs;
 const NUM_COLS = 5;
-const CHAPTER_BTN_SIZE =
-  (SCREEN_WIDTH - GRID_PADDING * 2 - GRID_GAP * (NUM_COLS - 1)) / NUM_COLS;
+// Rounded down, or Android's pixel rounding pushes the last column onto the next row.
+const CHAPTER_BTN_SIZE = Math.floor(
+  (SCREEN_WIDTH - GRID_PADDING * 2 - GRID_GAP * (NUM_COLS - 1)) / NUM_COLS,
+);
 
 type Props = {
   visible: boolean;

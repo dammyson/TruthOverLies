@@ -3,6 +3,7 @@ import {
   Animated,
   Dimensions,
   PanResponder,
+  Platform,
   StyleSheet,
   View,
 } from 'react-native';
@@ -12,7 +13,8 @@ import Svg, {Path} from 'react-native-svg';
 const WINDOW = Dimensions.get('window');
 const FAB_SIZE = 52;
 const INITIAL_X = WINDOW.width - FAB_SIZE - 20;
-const INITIAL_Y = WINDOW.height - 155;
+// Higher on Android, to clear the Bible tab's next chapter button.
+const INITIAL_Y = WINDOW.height - (Platform.OS === 'ios' ? 155 : 175);
 
 function PenIcon() {
   return (

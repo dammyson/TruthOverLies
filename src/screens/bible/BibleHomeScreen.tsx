@@ -12,7 +12,6 @@ import {LiquidGlassView, isLiquidGlassSupported} from '@callstack/liquid-glass';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {useFocusEffect} from '@react-navigation/native';
 
-const TAB_BAR_HEIGHT = Platform.OS === 'android' ? 56 : 49;
 
 import {MenuView} from '@react-native-menu/menu';
 import {useTheme} from '../../context/ThemeContext';
@@ -62,6 +61,8 @@ function BibleHomeScreen() {
   const {pending, clearPending} = useBibleNav();
   const {jumpTo} = useTabNav();
   const insets = useSafeAreaInsets();
+  // On iOS the screen runs behind the tab bar (49 high); on Android it ends above it.
+  const tabBarSpace = Platform.OS === 'ios' ? 49 + insets.bottom : 0;
   const {scriptures} = useScriptures();
   const savedLocation = bibleRepo.resolveBibleInitialLocation(
     bibleRepo.getLastBibleLocation(),
@@ -315,7 +316,7 @@ function BibleHomeScreen() {
           paddingHorizontal: spacing.lg,
           paddingTop: spacing.lg,
           // clear the absolutely-positioned nav bar + tab bar
-          paddingBottom: TAB_BAR_HEIGHT + insets.bottom + 80, // clears nav bar + tab bar
+          paddingBottom: tabBarSpace + 80, // clears nav bar + tab bar
         },
         verseBlock: {
           flexDirection: 'row',
@@ -399,8 +400,7 @@ function BibleHomeScreen() {
           position: 'absolute',
           left: 0,
           right: 0,
-          // 49 = standard iOS tab bar height; sits above it
-          bottom: TAB_BAR_HEIGHT + insets.bottom,
+          bottom: tabBarSpace,
           flexDirection: 'row',
           justifyContent: 'space-between',
           paddingHorizontal: spacing.xl,
@@ -441,7 +441,7 @@ function BibleHomeScreen() {
           position: 'absolute',
           left: spacing.lg,
           right: spacing.lg,
-          bottom: TAB_BAR_HEIGHT + insets.bottom + 70,
+          bottom: tabBarSpace + 70,
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'space-between',
@@ -486,7 +486,7 @@ function BibleHomeScreen() {
           color: isDark ? colors.primaryDark : '#FFFDF5',
         },
       }),
-    [colors, insets, isDark, bibleStyle, bsFontSize, bsLineHeight],
+    [colors, insets, tabBarSpace, isDark, bibleStyle, bsFontSize, bsLineHeight],
   );
 
   return (

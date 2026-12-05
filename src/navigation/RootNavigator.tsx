@@ -1,4 +1,5 @@
 import React from 'react';
+import {Platform} from 'react-native';
 import {createNativeStackNavigator} from '@react-navigation/native-stack';
 
 import MainTabNavigator from './MainTabNavigator';
@@ -58,8 +59,10 @@ function RootNavigator() {
           headerShown: true,
           headerTitle: '',
           headerBackVisible: false,
-          headerLeft: () => <GlassBackButton onPress={() => navigation.goBack()} />,
+          headerLeft: () => <GlassBackButton overPhoto onPress={() => navigation.goBack()} />,
           headerTransparent: true,
+          // The photo runs behind the status bar, so keep the buttons below it on Android.
+          statusBarTranslucent: true,
           headerShadowVisible: false,
         })}
       />
@@ -107,7 +110,9 @@ function RootNavigator() {
           headerTitle: '',
           headerBackTitle: '',
           headerTintColor: colors.primaryDark,
-          headerTransparent: true,
+          // Only iOS moves the content below a transparent header.
+          headerTransparent: Platform.OS === 'ios',
+          headerStyle: Platform.OS === 'ios' ? undefined : {backgroundColor: colors.background},
           headerShadowVisible: false,
         }}
       />

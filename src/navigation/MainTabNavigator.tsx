@@ -198,6 +198,7 @@ function MainTabNavigator() {
         hapticFeedbackEnabled
         tabBarActiveTintColor={colors.primaryDark}
         tabBarInactiveTintColor={colors.tabIdle}
+        tabBarStyle={isIOS ? undefined : {backgroundColor: colors.surfaceStrong}}
       />
       {showFab && (
         <FloatingJournalButton onPress={() => setJournalOpen(true)} />

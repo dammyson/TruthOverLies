@@ -1,6 +1,7 @@
 import React, {
   createContext,
   ReactNode,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -172,7 +173,8 @@ function AppProvider({children}: {children: ReactNode}) {
   }
 
   const clearAuthMessage = () => setAuthMessage('');
-  const clearSelectedFeelings = () => setSelectedFeelings([]);
+  // Must stay the same function between renders: ResultsScreen's focus effect depends on it.
+  const clearSelectedFeelings = useCallback(() => setSelectedFeelings([]), []);
 
   async function persistSession(token: string, user: AuthUser) {
     setAuthToken(token);

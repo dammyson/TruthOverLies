@@ -1,4 +1,5 @@
 import React from 'react';
+import {Platform} from 'react-native';
 import {createNativeStackNavigator} from '@react-navigation/native-stack';
 
 import HomeScreen from '../screens/main/HomeScreen';
@@ -30,7 +31,9 @@ function HomeStackNavigator() {
           headerTitle: '',
           headerBackTitle: '',
           headerTintColor: colors.primaryDark,
-          headerTransparent: true,
+          // Only iOS moves the content below a transparent header.
+          headerTransparent: Platform.OS === 'ios',
+          headerStyle: Platform.OS === 'ios' ? undefined : {backgroundColor: colors.background},
           headerShadowVisible: false,
         }}
       />

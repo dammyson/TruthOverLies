@@ -1,5 +1,5 @@
 import React, {useLayoutEffect, useMemo, useState} from 'react';
-import {Dimensions, Image, Pressable, ScrollView, StatusBar, StyleSheet, Text, View} from 'react-native';
+import {Dimensions, Image, Platform, Pressable, ScrollView, StatusBar, StyleSheet, Text, View} from 'react-native';
 import {NativeStackScreenProps} from '@react-navigation/native-stack';
 import {LiquidGlassView, isLiquidGlassSupported} from '@callstack/liquid-glass';
 import LinearGradient from 'react-native-linear-gradient';
@@ -28,6 +28,10 @@ function SavedDetailScreen({route, navigation}: Props) {
   const [shareOpen, setShareOpen] = useState(false);
 
   useLayoutEffect(() => {
+    // Android has no glass header buttons, so use a dark circle that shows up on any photo.
+    const isAndroid = Platform.OS === 'android';
+    const iconColor = isAndroid ? '#FFFDF5' : colors.primaryDark;
+    const iosCircle = isDark ? 'rgba(120,120,128,0.32)' : 'rgba(120,120,128,0.18)';
     navigation.setOptions({
       headerRight: () => (
         <Pressable
@@ -38,7 +42,7 @@ function SavedDetailScreen({route, navigation}: Props) {
             width: 36,
             height: 36,
             borderRadius: 18,
-            backgroundColor: isDark ? 'rgba(120,120,128,0.32)' : 'rgba(120,120,128,0.18)',
+            backgroundColor: isAndroid ? 'rgba(0,0,0,0.4)' : iosCircle,
             alignItems: 'center' as const,
             justifyContent: 'center' as const,
             overflow: 'hidden' as const,
@@ -47,21 +51,21 @@ function SavedDetailScreen({route, navigation}: Props) {
           <Svg width={20} height={20} viewBox="0 0 24 24" fill="none">
             <Path
               d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"
-              stroke={colors.primaryDark}
+              stroke={iconColor}
               strokeWidth="1.8"
               strokeLinecap="round"
               strokeLinejoin="round"
             />
             <Path
               d="M16 6l-4-4-4 4"
-              stroke={colors.primaryDark}
+              stroke={iconColor}
               strokeWidth="1.8"
               strokeLinecap="round"
               strokeLinejoin="round"
             />
             <Line
               x1="12" y1="2" x2="12" y2="15"
-              stroke={colors.primaryDark}
+              stroke={iconColor}
               strokeWidth="1.8"
               strokeLinecap="round"
             />

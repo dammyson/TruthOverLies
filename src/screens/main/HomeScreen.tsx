@@ -431,6 +431,9 @@ function HomeScreen({navigation}: Props) {
         },
         chipActive: {
           backgroundColor: colors.primary,
+          // Same border as the unselected chip: on Android the label disappears if the size changes.
+          borderWidth: isLiquidGlassSupported ? 0 : StyleSheet.hairlineWidth,
+          borderColor: colors.primary,
         },
         chipGlass: {
           ...StyleSheet.absoluteFill,
