@@ -67,20 +67,6 @@ function HeartIcon({size = 20, color = '#E57373'}: {size?: number; color?: strin
   );
 }
 
-function CrownIcon({size = 20, color = '#4A2F24'}: {size?: number; color?: string}) {
-  return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-      <Path
-        d="M2 19h20M4 19l2-9 5 4 3-7 3 7 5-4 2 9"
-        stroke={color}
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </Svg>
-  );
-}
-
 function ChevronRightIcon({size = 16, color = '#9E9B8E'}: {size?: number; color?: string}) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -170,14 +156,6 @@ function ProfileScreen() {
 
   // Total saved items (devotions + scriptures)
   const totalSaved = savedCards.length + scriptures.length;
-
-  const handleEditProfile = () => {
-    if (currentUser?.role === 'guest') {
-      setLoginPromptOpen(true);
-      return;
-    }
-    // TODO: navigate to the edit profile screen for signed-in users
-  };
 
   const handleNewEntry = () => {
     pendingEntry.current = {entry: null};
@@ -532,28 +510,31 @@ function ProfileScreen() {
           </View>
           <Text style={styles.userName}>{currentUser.fullName}</Text>
           <Text style={styles.userEmail}>{currentUser.email}</Text>
-          <Pressable
-            accessibilityRole="button"
-            onPress={handleEditProfile}
-            style={({pressed}) => [styles.editButton, pressed && {opacity: 0.7}]}>
-            <Svg width={14} height={14} viewBox="0 0 24 24" fill="none">
-              <Path
-                d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"
-                stroke={colors.primaryDark}
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <Path
-                d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"
-                stroke={colors.primaryDark}
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </Svg>
-            <Text style={styles.editButtonText}>Edit Profile</Text>
-          </Pressable>
+          {/* TODO: show for everyone once there is an edit profile screen */}
+          {currentUser.role === 'guest' && (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setLoginPromptOpen(true)}
+              style={({pressed}) => [styles.editButton, pressed && {opacity: 0.7}]}>
+              <Svg width={14} height={14} viewBox="0 0 24 24" fill="none">
+                <Path
+                  d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"
+                  stroke={colors.primaryDark}
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                <Path
+                  d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"
+                  stroke={colors.primaryDark}
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </Svg>
+              <Text style={styles.editButtonText}>Edit Profile</Text>
+            </Pressable>
+          )}
         </View>
 
         {/* Stats Cards */}
@@ -700,19 +681,6 @@ function ProfileScreen() {
 
           
 
-          {/* Membership Status */}
-          <View style={styles.settingRow}>
-            <View style={styles.settingIconWrapper}>
-              <CrownIcon size={18} color={colors.primaryDark} />
-            </View>
-            <View style={styles.settingText}>
-              <Text style={styles.settingLabel}>Membership Status</Text>
-              <Text style={styles.settingValue}>Active</Text>
-            </View>
-          </View>
-
-          <View style={styles.settingDivider} />
-
           {/* Notifications */}
           <Pressable
             onPress={() => setNotificationsOpen(true)}
@@ -730,7 +698,9 @@ function ProfileScreen() {
           <View style={styles.settingDivider} />
 
           {/* Data & Privacy */}
-          <Pressable style={({pressed}) => [styles.settingRow, pressed && {opacity: 0.7}]}>
+          <Pressable
+            onPress={() => navigation.navigate('Privacy')}
+            style={({pressed}) => [styles.settingRow, pressed && {opacity: 0.7}]}>
             <View style={styles.settingIconWrapper}>
               <ShieldIcon size={18} color={colors.primaryDark} />
             </View>

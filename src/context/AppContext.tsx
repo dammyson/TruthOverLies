@@ -42,6 +42,7 @@ type AppContextValue = {
   loginAsGuest: () => Promise<void>;
   signup: (fullName: string, email: string, password: string, confirmPassword?: string) => Promise<boolean>;
   logout: () => Promise<void>;
+  deleteAccount: () => Promise<void>;
   refreshProfile: () => void;
   clearAuthMessage: () => void;
   toggleFeeling: (feeling: FeelingOption) => void;
@@ -272,6 +273,13 @@ function AppProvider({children}: {children: ReactNode}) {
     ]);
   };
 
+  const deleteAccount = async (): Promise<void> => {
+    if (authToken) {
+      await authApi.deleteAccount(authToken);
+    }
+    await logout();
+  };
+
   // ── Feelings ─────────────────────────────────────────────────────────────
 
   const toggleFeeling = (feeling: FeelingOption) => {
@@ -411,6 +419,7 @@ function AppProvider({children}: {children: ReactNode}) {
       loginAsGuest,
       signup,
       logout,
+      deleteAccount,
       refreshProfile,
       clearAuthMessage,
       toggleFeeling,

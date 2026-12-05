@@ -121,7 +121,7 @@ const ROWS: SettingsRow[] = [
 ];
 
 function MoreScreen() {
-  const {logout} = useAppContext();
+  const {logout, deleteAccount} = useAppContext();
   const {colors, isDark} = useTheme();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const glassScheme = isDark ? 'dark' : 'light';
@@ -143,6 +143,23 @@ function MoreScreen() {
     } catch {
       Alert.alert('Share failed', 'Could not open the share sheet.');
     }
+  };
+
+  const confirmDeleteAccount = () => {
+    Alert.alert(
+      'Delete your account?',
+      'This permanently deletes your account, journal entries, sermon notes and saved verses. It can’t be undone.',
+      [
+        {text: 'Cancel', style: 'cancel'},
+        {
+          text: 'Delete Account',
+          style: 'destructive',
+          onPress: () => {
+            deleteAccount().catch(error => Alert.alert('Account not deleted', error.message));
+          },
+        },
+      ],
+    );
   };
 
   const onRowPress = (key: string) => {
@@ -246,6 +263,16 @@ function MoreScreen() {
           justifyContent: 'center',
           minHeight: 56,
         },
+        deleteRow: {
+          alignItems: 'center',
+          justifyContent: 'center',
+          minHeight: 48,
+          marginTop: spacing.sm,
+        },
+        deleteText: {
+          ...typography.subhead,
+          color: colors.errorText,
+        },
         signOutText: {
           ...typography.headline,
           fontWeight: '600',
@@ -300,6 +327,13 @@ function MoreScreen() {
         <View style={styles.signOutRow}>
           <Text style={styles.signOutText}>Sign Out</Text>
         </View>
+      </Pressable>
+
+      <Pressable
+        accessibilityRole="button"
+        onPress={confirmDeleteAccount}
+        style={({pressed}) => [styles.deleteRow, pressed && {opacity: 0.6}]}>
+        <Text style={styles.deleteText}>Delete Account</Text>
       </Pressable>
     </ScreenShell>
   );

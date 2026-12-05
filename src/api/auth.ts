@@ -23,6 +23,10 @@ export function getMe(token: string) {
   return request<ApiUserProfile>('/users/me', {}, token);
 }
 
+export function deleteAccount(token: string) {
+  return request<void>('/users/me', {method: 'DELETE'}, token);
+}
+
 export function forgotPassword(email: string) {
   return request<void>('/users/forgot-password', {
     method: 'POST',

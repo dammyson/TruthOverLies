@@ -17,7 +17,7 @@ type WidgetGuideModalProps = {
 const STEPS = [
   'Go to your Home Screen and touch and hold an empty area until the apps jiggle.',
   'Tap Edit in the top-left corner, then tap Add Widget.',
-  "Search for God's Place, pick a size, and tap Add Widget.",
+  "Search for TruthOverLies, pick a size, and tap Add Widget.",
 ];
 
 function WidgetGuideModal({visible, onClose, verseText, verseReference}: WidgetGuideModalProps) {

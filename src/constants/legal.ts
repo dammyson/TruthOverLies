@@ -5,7 +5,7 @@ export type LegalSection = {heading: string; body: string};
 export const TERMS_SECTIONS: LegalSection[] = [
   {
     heading: '1. Acceptance of Terms',
-    body: "By creating an account or using God's Place, you agree to be bound by these Terms and Conditions. If you do not agree, please do not use the app.",
+    body: "By creating an account or using Truth Over Lies, you agree to be bound by these Terms and Conditions. If you do not agree, please do not use the app.",
   },
   {
     heading: '2. Your Account',
@@ -64,7 +64,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
   },
   {
     heading: 'Your choices',
-    body: 'You can edit or delete your journal entries and sermon notes at any time, and you can sign out to remove cached data from your device. To delete your account, contact us.',
+    body: 'You can edit or delete your journal entries and sermon notes at any time, and you can sign out to remove cached data from your device. To delete your account and everything in it, go to More and tap Delete Account.',
   },
   {
     heading: 'Changes to this policy',

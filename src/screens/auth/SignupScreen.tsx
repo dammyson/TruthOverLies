@@ -74,7 +74,7 @@ function SignupScreen({ navigation }: Props) {
   return (
     <ScreenShell keyboardAware>
       <AuthCard
-        subtitle="Join God's Place to begin your devotional journey."
+        subtitle="Join Truth Over Lies to begin your devotional journey."
         title="Create Account"
       >
         <MessageBanner message={authMessage} tone={authMessageTone} />
