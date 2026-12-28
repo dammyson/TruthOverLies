@@ -108,7 +108,7 @@ PODS:
   - hermes-engine (250829098.0.14):
     - hermes-engine/Pre-built (= 250829098.0.14)
   - hermes-engine/Pre-built (250829098.0.14)
-  - LiquidGlass (0.8.2):
+  - LiquidGlass (0.8.0):
     - boost
     - DoubleConversion
     - fast_float
@@ -141,7 +141,7 @@ PODS:
     - nanopb/encode (= 3.30910.0)
   - nanopb/decode (3.30910.0)
   - nanopb/encode (3.30910.0)
-  - op-sqlite (18.2.5):
+  - op-sqlite (18.0.0):
     - boost
     - DoubleConversion
     - fast_float
@@ -2149,7 +2149,7 @@ PODS:
     - SocketRocket
     - SwiftUIIntrospect (~> 1.0)
     - Yoga
-  - react-native-image-picker (8.3.0):
+  - react-native-image-picker (8.2.1):
     - boost
     - DoubleConversion
     - fast_float
@@ -2205,7 +2205,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - SocketRocket
     - Yoga
-  - react-native-safe-area-context (5.10.1):
+  - react-native-safe-area-context (5.8.0):
     - boost
     - DoubleConversion
     - fast_float
@@ -2223,8 +2223,8 @@ PODS:
     - React-graphics
     - React-ImageManager
     - React-jsi
-    - react-native-safe-area-context/common (= 5.10.1)
-    - react-native-safe-area-context/fabric (= 5.10.1)
+    - react-native-safe-area-context/common (= 5.8.0)
+    - react-native-safe-area-context/fabric (= 5.8.0)
     - React-NativeModulesApple
     - React-RCTFabric
     - React-renderercss
@@ -2235,7 +2235,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - SocketRocket
     - Yoga
-  - react-native-safe-area-context/common (5.10.1):
+  - react-native-safe-area-context/common (5.8.0):
     - boost
     - DoubleConversion
     - fast_float
@@ -2263,7 +2263,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - SocketRocket
     - Yoga
-  - react-native-safe-area-context/fabric (5.10.1):
+  - react-native-safe-area-context/fabric (5.8.0):
     - boost
     - DoubleConversion
     - fast_float
@@ -3012,7 +3012,7 @@ PODS:
     - RNFBApp
     - SocketRocket
     - Yoga
-  - RNScreens (4.30.0):
+  - RNScreens (4.26.2):
     - boost
     - DoubleConversion
     - fast_float
@@ -3039,10 +3039,10 @@ PODS:
     - ReactCodegen
     - ReactCommon/turbomodule/bridging
     - ReactCommon/turbomodule/core
-    - RNScreens/common (= 4.30.0)
+    - RNScreens/common (= 4.26.2)
     - SocketRocket
     - Yoga
-  - RNScreens/common (4.30.0):
+  - RNScreens/common (4.26.2):
     - boost
     - DoubleConversion
     - fast_float
@@ -3071,7 +3071,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - SocketRocket
     - Yoga
-  - RNSVG (15.16.0):
+  - RNSVG (15.15.5):
     - boost
     - DoubleConversion
     - fast_float
@@ -3097,10 +3097,10 @@ PODS:
     - ReactCodegen
     - ReactCommon/turbomodule/bridging
     - ReactCommon/turbomodule/core
-    - RNSVG/common (= 15.16.0)
+    - RNSVG/common (= 15.15.5)
     - SocketRocket
     - Yoga
-  - RNSVG/common (15.16.0):
+  - RNSVG/common (15.15.5):
     - boost
     - DoubleConversion
     - fast_float
@@ -3460,12 +3460,12 @@ SPEC CHECKSUMS:
   glog: e56ede4028c4b7418e6b1195a36b1656bb35e225
   GoogleDataTransport: a24e58982ab3ba2f64d79613e027fe7f57e88539
   GoogleUtilities: 7dc09b3fa9ecb5c2298b952313d14628b61b9da3
-  hermes-engine: 33b7492449245d36b5de6fa9a53e0bd511fb9921
-  LiquidGlass: ef8027f064bb732124ba4b1db0450768cea817eb
+  hermes-engine: bb126d3d5202c2d4b2e1bce6987f61f8bd862532
+  LiquidGlass: fb9205c25c3926f5b2e379650e0ffc70d310445a
   nanopb: fad817b59e0457d11a5dfbde799381cd727c1275
-  op-sqlite: 3687fdaeabf8d91a16a7531f539834bd012c6deb
+  op-sqlite: b371423258f9d12ffcae13cc43ed60fe5f98f149
   PromisesObjC: 752c3227f599e3467650e47ea36f433eeb10c273
-  RCT-Folly: 957659fd132051eccf60310f242798220177d26e
+  RCT-Folly: 36c4f904fb6cd0219dcb76b94e9502d2a72fab0b
   RCTDeprecation: 8f1dc8057e54ea6fd01df47d0d29487adc92c1a9
   RCTRequired: 9d02105f758490fab48d77fead2599a449321ab7
   RCTSwiftUI: 714ca60953e8b7779821eea889ebdc891851682b
@@ -3503,9 +3503,9 @@ SPEC CHECKSUMS:
   React-microtasksnativemodule: decdae7103e813515783ba0c8c2810c6b0e6a92d
   React-mutationobservernativemodule: 5dd46129f133a3404bf9be3e675d635af726014f
   react-native-bottom-tabs: 06b42b859c694efc650c3057d6d20b485eb3797d
-  react-native-image-picker: 928876093503a1951bed2cfe57d7164dab93632a
+  react-native-image-picker: 0314366753615115fa55c3cc937ac44cb7e75702
   react-native-menu: 8d2c831a735c9e6528c28b26ca14e57591d87e14
-  react-native-safe-area-context: 735c8ebacdececeb034ce0524f80ef1a484f67fe
+  react-native-safe-area-context: ebd2c2ece5e6e650a6963184039ec8cfd8960d86
   react-native-view-shot: 39463aa6cfaeab0a3533cc63f869d52d025ef2ff
   react-native-webview: 254a8650a0213d9adcb2d5103a245c701edd9649
   React-NativeModulesApple: 97ae486265acd2ff95877650fbbd01c398851645
@@ -3545,8 +3545,8 @@ SPEC CHECKSUMS:
   RNDateTimePicker: 2ccfc095241504160e678ddd49bf5c2d3ed7760a
   RNFBApp: 564ab8e2398dbf9c14eeac66314294e52e2fe3a5
   RNFBMessaging: b9a9608e422141de0b3dadde289988025ecbe36f
-  RNScreens: 50b586aba203b7be5939f8877368f48fd66d5f16
-  RNSVG: 2d52481c7bc74f25ac9e1a26339d544ef558259c
+  RNScreens: 40460e1c9a818613c7004427f953005971f314fc
+  RNSVG: cbe5c58e91b42b65e8499ca6776590fd10fe1e70
   SocketRocket: d4aabe649be1e368d1318fdf28a022d714d65748
   SwiftUIIntrospect: fee9aa07293ee280373a591e1824e8ddc869ba5d
   Yoga: 18b7c3b4ad4df70f7c1f90871213fd001e6c3528
