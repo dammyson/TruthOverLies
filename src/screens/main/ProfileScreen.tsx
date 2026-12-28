@@ -116,6 +116,21 @@ function ShieldIcon({size = 20, color = '#4A2F24'}: {size?: number; color?: stri
   );
 }
 
+function GearIcon({size = 20, color = '#4A2F24'}: {size?: number; color?: string}) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" stroke={color} strokeWidth="2" />
+      <Path
+        d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"
+        stroke={color}
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
 function ProfileScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const {currentUser, logout, refreshProfile, savedCards, selectedFeelings} = useAppContext();
@@ -679,7 +694,22 @@ function ProfileScreen() {
         <View style={styles.sectionWrapper}>
           <Text style={styles.sectionTitle}>SETTINGS</Text>
 
-          
+          {/* All settings: appearance, about, share, sign out (was the More tab) */}
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => navigation.navigate('Settings')}
+            style={({pressed}) => [styles.settingRow, pressed && {opacity: 0.7}]}>
+            <View style={styles.settingIconWrapper}>
+              <GearIcon size={18} color={colors.primaryDark} />
+            </View>
+            <View style={styles.settingText}>
+              <Text style={styles.settingLabel}>Settings</Text>
+              <Text style={styles.settingValue}>Appearance, about, share & sign out</Text>
+            </View>
+            <ChevronRightIcon color={colors.muted} />
+          </Pressable>
+
+          <View style={styles.settingDivider} />
 
           {/* Notifications */}
           <Pressable

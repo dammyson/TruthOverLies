@@ -34,6 +34,7 @@ import {FeelingOption} from '../../types/app';
 import {HomeStackParamList} from '../../navigation/HomeStackNavigator';
 import {syncVerseToWidget} from '../../widgets/widgetBridge';
 import WidgetGuideModal from '../../components/WidgetGuideModal';
+import PlansHomeCard from '../plans/PlansHomeCard';
 
 type Props = NativeStackScreenProps<HomeStackParamList, 'HomeMain'>;
 
@@ -554,6 +555,8 @@ function HomeScreen({navigation}: Props) {
       />
 
       <MessageBanner message={authMessage} tone={authMessageTone} />
+
+      <PlansHomeCard />
 
       {/* Feeling panel */}
       <View style={[styles.panelWrapper, !isLiquidGlassSupported && styles.panelFallback]}>
