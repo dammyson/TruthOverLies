@@ -1,5 +1,8 @@
 import React, {createContext, useCallback, useContext, useRef} from 'react';
 
+/** Bottom tab positions, in the order they appear in the tab bar. */
+export const TAB = {home: 0, saved: 1, plans: 2, bible: 3, profile: 4} as const;
+
 type TabNavContextType = {
   jumpTo: (index: number) => void;
   registerJump: (fn: (index: number) => void) => void;

@@ -2,12 +2,12 @@ import React, {useEffect, useRef, useState} from 'react';
 import {Linking, Platform, View} from 'react-native';
 import TabView, {SceneMap} from 'react-native-bottom-tabs';
 import {useBibleNav} from '../context/BibleNavContext';
-import {useTabNav} from '../context/TabNavContext';
+import {TAB, useTabNav} from '../context/TabNavContext';
 import {resolveReferenceToBibleTarget} from '../utils/verseNavigation';
 
 import HomeStackNavigator from './HomeStackNavigator';
 import BibleHomeScreen from '../screens/bible/BibleHomeScreen';
-import MoreScreen from '../screens/main/MoreScreen';
+import PlansScreen from '../screens/plans/PlansScreen';
 import ProfileScreen from '../screens/main/ProfileScreen';
 import SavedScreen from '../screens/main/SavedScreen';
 import {useTheme} from '../context/ThemeContext';
@@ -19,9 +19,9 @@ import {Journal} from '../types/app';
 const renderScene = SceneMap({
   home: HomeStackNavigator,
   saved: SavedScreen,
+  plans: PlansScreen,
   bible: BibleHomeScreen,
   profile: ProfileScreen,
-  more: MoreScreen,
 });
 
 const isIOS = Platform.OS === 'ios';
@@ -40,6 +40,12 @@ const routes = [
     unfocusedIcon: isIOS ? {sfSymbol: 'bookmark'} : {uri: 'ic_bookmark'},
   },
   {
+    key: 'plans',
+    title: 'Plans',
+    focusedIcon: isIOS ? {sfSymbol: 'calendar'} : {uri: 'ic_plans_filled'},
+    unfocusedIcon: isIOS ? {sfSymbol: 'calendar'} : {uri: 'ic_plans'},
+  },
+  {
     key: 'bible',
     title: 'Bible',
     focusedIcon: isIOS ? {sfSymbol: 'book.fill'} : {uri: 'ic_book_filled'},
@@ -51,18 +57,8 @@ const routes = [
     focusedIcon: isIOS ? {sfSymbol: 'person.fill'} : {uri: 'ic_person_filled'},
     unfocusedIcon: isIOS ? {sfSymbol: 'person'} : {uri: 'ic_person'},
   },
-  {
-    key: 'more',
-    title: 'More',
-    focusedIcon: isIOS ? {sfSymbol: 'line.3.horizontal'} : {uri: 'ic_menu'},
-    unfocusedIcon: isIOS ? {sfSymbol: 'line.3.horizontal'} : {uri: 'ic_menu'},
-  },
 ];
 
-const BIBLE_TAB_INDEX = 2;
-const SAVED_TAB_INDEX = 1;
-
-const JOURNAL_TAB_THRESHOLD = 3; // hide FAB on profile (3) and more (4)
 
 function MainTabNavigator() {
   const [index, setIndex] = useState(0);
@@ -79,7 +75,7 @@ function MainTabNavigator() {
   }, [registerJump]);
 
   useEffect(() => {
-    if (pending) setIndex(BIBLE_TAB_INDEX);
+    if (pending) setIndex(TAB.bible);
   }, [pending]);
 
   useEffect(() => {
@@ -113,22 +109,27 @@ function MainTabNavigator() {
       const {route, params} = parsed;
 
       if (route === 'home') {
-        setIndex(0);
+        setIndex(TAB.home);
         return;
       }
 
       if (route === 'saved') {
-        setIndex(SAVED_TAB_INDEX);
+        setIndex(TAB.saved);
+        return;
+      }
+
+      if (route === 'plans') {
+        setIndex(TAB.plans);
         return;
       }
 
       if (route === 'bible') {
-        setIndex(BIBLE_TAB_INDEX);
+        setIndex(TAB.bible);
         return;
       }
 
       if (route === 'journal/new') {
-        setIndex(0);
+        setIndex(TAB.home);
         setJournalOpen(true);
         return;
       }
@@ -141,7 +142,7 @@ function MainTabNavigator() {
         const target = await resolveReferenceToBibleTarget(reference);
         if (target) {
           navigateTo(target);
-          setIndex(BIBLE_TAB_INDEX);
+          setIndex(TAB.bible);
         }
       }
     };
@@ -186,7 +187,8 @@ function MainTabNavigator() {
     setJournalOpen(true);
   };
 
-  const showFab = index < JOURNAL_TAB_THRESHOLD;
+  // The profile tab has its own journal entry point.
+  const showFab = index !== TAB.profile;
 
   return (
     <View style={{flex: 1}}>

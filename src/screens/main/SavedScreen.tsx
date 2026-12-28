@@ -199,8 +199,11 @@ function ScriptureCard({
   );
 
   const formattedDate = useMemo(() => {
+    // e.g. "12 Dec 2026, 3:45 PM" in the reader's own locale and time zone.
     const d = new Date(scripture.createdAt);
-    return d.toLocaleDateString(undefined, {day: 'numeric', month: 'short', year: 'numeric'});
+    const date = d.toLocaleDateString(undefined, {day: 'numeric', month: 'short', year: 'numeric'});
+    const time = d.toLocaleTimeString(undefined, {hour: 'numeric', minute: '2-digit'});
+    return `${date}, ${time}`;
   }, [scripture.createdAt]);
 
   const headerColors: [string, string, string] = [

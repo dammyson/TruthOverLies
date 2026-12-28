@@ -11,6 +11,10 @@ import ChapterGridScreen from '../screens/bible/ChapterGridScreen';
 import ReaderScreen from '../screens/bible/ReaderScreen';
 import SermonNoteDetailScreen from '../screens/sermon/SermonNoteDetailScreen';
 import SermonNoteListScreen from '../screens/sermon/SermonNoteListScreen';
+import MoreScreen from '../screens/main/MoreScreen';
+import PlanDetailScreen from '../screens/plans/PlanDetailScreen';
+import PlanProgressScreen from '../screens/plans/PlanProgressScreen';
+import PlanDayScreen from '../screens/plans/PlanDayScreen';
 import GlassBackButton from '../components/GlassBackButton';
 import {DevotionCard} from '../types/app';
 import {useTheme} from '../context/ThemeContext';
@@ -18,6 +22,7 @@ import {useTheme} from '../context/ThemeContext';
 export type RootStackParamList = {
   MainTabs: undefined;
   SavedDetail: {card: DevotionCard};
+  Settings: undefined;
   Appearance: undefined;
   About: undefined;
   Privacy: undefined;
@@ -38,6 +43,9 @@ export type RootStackParamList = {
   SermonNoteDetail: {
     noteId?: number;
   };
+  PlanDetail: {planId: number};
+  PlanProgress: {enrollmentId: number};
+  PlanDay: {enrollmentId: number; dayNumber: number};
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -152,6 +160,32 @@ function RootNavigator() {
           headerStyle: {backgroundColor: colors.background},
         })}
       />
+      {(
+        [
+          ['Settings', MoreScreen, ''],
+          ['PlanDetail', PlanDetailScreen, ''],
+          ['PlanProgress', PlanProgressScreen, ''],
+          ['PlanDay', PlanDayScreen, ''],
+        ] as const
+      ).map(([name, component, title]) => (
+        <Stack.Screen
+          key={name}
+          name={name}
+          component={component as React.ComponentType<any>}
+          options={({navigation}) => ({
+            headerShown: true,
+            headerTitle: title,
+            // These open with a full-bleed cover that runs under the header.
+            headerTransparent: name === 'PlanDetail' || name === 'PlanProgress',
+            headerBackVisible: false,
+            headerLeft: () => <GlassBackButton onPress={() => navigation.goBack()} />,
+            headerShadowVisible: false,
+            headerStyle: {
+              backgroundColor: name === 'PlanDetail' || name === 'PlanProgress' ? 'transparent' : colors.background,
+            },
+          })}
+        />
+      ))}
     </Stack.Navigator>
   );
 }

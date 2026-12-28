@@ -286,8 +286,10 @@ function MoreScreen() {
     <ScreenShell>
       {/* Header */}
       <View style={styles.header}>
-        <Text style={styles.eyebrow}>Settings</Text>
-        <Text style={styles.title}>More</Text>
+        <Text style={styles.eyebrow}>You</Text>
+        <Text style={styles.title} accessibilityRole="header">
+          Settings
+        </Text>
         <Text style={styles.subtitle}>Customize your experience</Text>
       </View>
 

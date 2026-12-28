@@ -10,20 +10,20 @@ import {
 import Svg, {Circle, Line, Path} from 'react-native-svg';
 import {LiquidGlassView, isLiquidGlassSupported} from '@callstack/liquid-glass';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
-import {useFocusEffect} from '@react-navigation/native';
+import {useFocusEffect, useNavigation} from '@react-navigation/native';
+import {NativeStackNavigationProp} from '@react-navigation/native-stack';
 
 
 import {MenuView} from '@react-native-menu/menu';
 import {useTheme} from '../../context/ThemeContext';
 import {useBibleNav} from '../../context/BibleNavContext';
-import {useTabNav} from '../../context/TabNavContext';
+import {TAB, useTabNav} from '../../context/TabNavContext';
+import {RootStackParamList} from '../../navigation/RootNavigator';
 import {useScriptures} from '../../context/ScriptureContext';
 import SaveVerseSheet from '../../components/SaveVerseSheet';
 import BibleStyleSheet from '../../components/BibleStyleSheet';
 import {renderOsisRichText, osisToPlainText} from '../../bible/osisRichText';
 
-const FONT_SIZES: Record<string, number> = {sm: 14, md: 17, lg: 20, xl: 24};
-const LINE_MULTIPLIERS: Record<string, number> = {compact: 1.4, normal: 1.65, relaxed: 2.0};
 
 function MagnifyingGlass({size = 20, color = '#8E8E93'}: {size?: number; color?: string}) {
   return (
@@ -53,6 +53,7 @@ import BookChapterPickerModal from '../../components/BookChapterPickerModal';
 import TranslationPickerModal from '../../components/TranslationPickerModal';
 import BibleSearchModal from '../../components/BibleSearchModal';
 import SkeletonBlock from '../../components/SkeletonBlock';
+import {bibleTextStyles} from '../../components/bible/BiblePassage';
 import {typography} from '../../theme/typography';
 import {radius, spacing} from '../../theme/spacing';
 
@@ -60,6 +61,7 @@ function BibleHomeScreen() {
   const {colors, isDark} = useTheme();
   const {pending, clearPending} = useBibleNav();
   const {jumpTo} = useTabNav();
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const insets = useSafeAreaInsets();
   // On iOS the screen runs behind the tab bar (49 high); on Android it ends above it.
   const tabBarSpace = Platform.OS === 'ios' ? 49 + insets.bottom : 0;
@@ -268,9 +270,6 @@ function BibleHomeScreen() {
     return {verseStart, verseEnd, combinedText};
   }, [selectedVerses, verses]);
 
-  const bsFontSize = FONT_SIZES[bibleStyle.fontSize] ?? 17;
-  const bsLineHeight = Math.round(bsFontSize * (LINE_MULTIPLIERS[bibleStyle.lineSpacing] ?? 1.65));
-
   const styles = useMemo(
     () =>
       StyleSheet.create({
@@ -312,19 +311,12 @@ function BibleHomeScreen() {
           fontWeight: '700' as const,
           color: colors.text,
         },
+        ...bibleTextStyles(colors, bibleStyle),
         scrollContent: {
           paddingHorizontal: spacing.lg,
           paddingTop: spacing.lg,
           // clear the absolutely-positioned nav bar + tab bar
           paddingBottom: tabBarSpace + 80, // clears nav bar + tab bar
-        },
-        verseBlock: {
-          flexDirection: 'row',
-          alignItems: 'flex-start',
-          paddingVertical: bibleStyle.verseLayout === 'separated' ? 6 : 2,
-          paddingHorizontal: spacing.xs,
-          borderRadius: radius.sm,
-          marginBottom: bibleStyle.verseLayout === 'separated' ? 2 : 0,
         },
         verseHighlight: {
           backgroundColor: colors.primaryDark + '18',
@@ -336,43 +328,6 @@ function BibleHomeScreen() {
         },
         verseSelected: {
           backgroundColor: colors.primaryDark + '25',
-        },
-        verseNumCol: {
-          alignItems: 'center',
-          marginRight: 6,
-        },
-        verseNum: {
-          fontSize: 11,
-          fontWeight: '700',
-          color: colors.primaryDark,
-          marginTop: 5,
-          minWidth: 18,
-          textAlign: 'right',
-        },
-        verseText: {
-          ...typography.body,
-          color: colors.text,
-          lineHeight: bsLineHeight,
-          fontSize: bsFontSize,
-          flex: 1,
-        },
-        passageTitle: {
-          ...typography.subhead,
-          color: colors.primaryDark,
-          fontWeight: '700',
-          marginTop: spacing.md,
-          marginBottom: spacing.xs,
-          paddingHorizontal: spacing.xs,
-        },
-        passageTitleContinuous: {
-          ...typography.subhead,
-          color: colors.primaryDark,
-          fontWeight: '700' as const,
-        },
-        verseNumInline: {
-          fontSize: 10,
-          fontWeight: '700' as const,
-          color: colors.primaryDark,
         },
         skeletonList: {
           paddingHorizontal: spacing.lg,
@@ -486,7 +441,7 @@ function BibleHomeScreen() {
           color: isDark ? colors.primaryDark : '#FFFDF5',
         },
       }),
-    [colors, insets, tabBarSpace, isDark, bibleStyle, bsFontSize, bsLineHeight],
+    [colors, insets, tabBarSpace, isDark, bibleStyle],
   );
 
   return (
@@ -555,11 +510,11 @@ function BibleHomeScreen() {
             <MenuView
               onPressAction={({nativeEvent}) => {
                 if (nativeEvent.event === 'saved') {
-                  jumpTo(1);
+                  jumpTo(TAB.saved);
                 } else if (nativeEvent.event === 'style') {
                   setStyleSheetVisible(true);
                 } else if (nativeEvent.event === 'settings') {
-                  jumpTo(4);
+                  navigation.navigate('Settings');
                 }
               }}
               actions={[
