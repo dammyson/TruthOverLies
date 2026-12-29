@@ -271,7 +271,8 @@ function MoreScreen() {
         },
         deleteText: {
           ...typography.subhead,
-          color: colors.errorText,
+          color: colors.destructive,
+          fontWeight: '600',
         },
         signOutText: {
           ...typography.headline,

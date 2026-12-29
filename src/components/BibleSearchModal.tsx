@@ -17,6 +17,7 @@ import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {useTheme} from '../context/ThemeContext';
 import * as bibleRepo from '../bible/bibleRepo';
 import {SearchResult} from '../bible/bibleRepo';
+import {highlightPattern} from '../bible/verseSearch';
 import {BibleBook} from '../api/bible';
 import {spacing} from '../theme/spacing';
 
@@ -168,13 +169,15 @@ function BibleSearchModal({visible, translation, onSelect, onClose}: Props) {
 
   const highlight = useCallback(
     (text: string) => {
-      const q = query.trim();
-      if (!q) return <Text>{text}</Text>;
-      const parts = text.split(new RegExp(`(${q})`, 'gi'));
+      // Highlight every form of the matched words ("saith" for "said").
+      const pattern = highlightPattern(query);
+      if (!pattern) return <Text>{text}</Text>;
+      // split() with a capture group puts the matches at the odd indexes.
+      const parts = text.split(pattern);
       return (
         <>
           {parts.map((p, i) =>
-            p.toLowerCase() === q.toLowerCase() ? (
+            i % 2 === 1 ? (
               <Text key={i} style={{color: colors.primaryDark, fontWeight: '700'}}>{p}</Text>
             ) : (
               <Text key={i}>{p}</Text>

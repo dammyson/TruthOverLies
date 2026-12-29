@@ -1,7 +1,7 @@
-import React, {useCallback, useEffect, useMemo, useState} from 'react';
+import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {
-  ActivityIndicator,
   Alert,
+  AppState,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -12,7 +12,6 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import LinearGradient from 'react-native-linear-gradient';
 import dayjs from 'dayjs';
 import Svg, {Path} from 'react-native-svg';
 import {useTheme} from '../../context/ThemeContext';
@@ -37,6 +36,14 @@ function TrashIcon({color}: {color: string}) {
   );
 }
 
+/** How long typing must pause before the entry saves on its own. */
+const AUTOSAVE_DELAY_MS = 1200;
+
+type SaveStatus = 'idle' | 'saving' | 'saved' | 'error';
+
+const snapshotKey = (entryText: string, struggle: string) =>
+  JSON.stringify([entryText.trim(), struggle.trim()]);
+
 type Props = {
   visible: boolean;
   entry?: Journal | null;
@@ -45,42 +52,109 @@ type Props = {
 
 function JournalEntrySheet({visible, entry, onClose}: Props) {
   const {colors, isDark} = useTheme();
-  const {createJournal, updateJournal, deleteJournal, isSaving} = useJournals();
+  const {createJournal, updateJournal, deleteJournal} = useJournals();
 
   const [entryText, setEntryText] = useState('');
   const [struggle, setStruggle] = useState('');
-  const isEditing = !!entry;
+  // Set once the entry exists on the server: opened for editing, or first auto-save.
+  const [entryId, setEntryId] = useState<number | null>(null);
+  const [status, setStatus] = useState<SaveStatus>('idle');
+  const isEditing = entryId != null;
 
+  // ── Auto-save ────────────────────────────────────────────────────────────
+  // Refs, so the save that runs on close sees the latest text.
+  const entryIdRef = useRef<number | null>(null);
+  const latestRef = useRef({entryText, struggle});
+  latestRef.current = {entryText, struggle};
+  const lastSavedKeyRef = useRef(snapshotKey('', ''));
+  const inFlightRef = useRef<Promise<void> | null>(null);
+  const deletedRef = useRef(false);
+
+  // Each time the sheet opens, start from the entry it was opened with.
   useEffect(() => {
-    if (visible) {
-      setEntryText(entry?.entryText ?? '');
-      setStruggle(entry?.struggle ?? '');
-    }
+    if (!visible) return;
+    const text = entry?.entryText ?? '';
+    const strug = entry?.struggle ?? '';
+    setEntryText(text);
+    setStruggle(strug);
+    setEntryId(entry?.id ?? null);
+    entryIdRef.current = entry?.id ?? null;
+    lastSavedKeyRef.current = snapshotKey(text, strug);
+    deletedRef.current = false;
+    setStatus(entry ? 'saved' : 'idle');
   }, [visible, entry]);
 
-  const handleSave = useCallback(async () => {
-    const text = entryText.trim();
-    if (!text) return;
-    try {
-      if (isEditing && entry) {
-        await updateJournal(entry.id, {
-          entryText: text,
-          struggle: struggle.trim() || undefined,
-        });
-      } else {
-        await createJournal({
-          entryText: text,
-          struggle: struggle.trim() || undefined,
-        });
-      }
-      onClose();
-    } catch {
-      // error handled by context
+  const saveRef = useRef<() => Promise<void>>(async () => {});
+  saveRef.current = async () => {
+    // One save at a time: wait for the running one, then save what changed since.
+    while (inFlightRef.current) {
+      await inFlightRef.current;
     }
-  }, [entryText, struggle, isEditing, entry, createJournal, updateJournal, onClose]);
+    if (deletedRef.current) return;
+
+    const latest = latestRef.current;
+    const key = snapshotKey(latest.entryText, latest.struggle);
+    if (key === lastSavedKeyRef.current) return;
+    // The entry text is required; nothing is saved until there is some.
+    const text = latest.entryText.trim();
+    if (!text) return;
+
+    const params = {entryText: text, struggle: latest.struggle.trim() || undefined};
+    const run = (async () => {
+      setStatus('saving');
+      try {
+        if (entryIdRef.current == null) {
+          const created = await createJournal(params);
+          entryIdRef.current = created.id;
+          setEntryId(created.id);
+        } else {
+          await updateJournal(entryIdRef.current, params);
+        }
+        lastSavedKeyRef.current = key;
+        setStatus('saved');
+      } catch {
+        setStatus('error');
+      }
+    })();
+    inFlightRef.current = run;
+    try {
+      await run;
+    } finally {
+      inFlightRef.current = null;
+    }
+  };
+
+  // Save once typing pauses.
+  useEffect(() => {
+    if (!visible) return;
+    const timer = setTimeout(() => saveRef.current(), AUTOSAVE_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [visible, entryText, struggle]);
+
+  // Save straight away if the app goes to the background.
+  useEffect(() => {
+    if (!visible) return;
+    const sub = AppState.addEventListener('change', next => {
+      if (next !== 'active') saveRef.current();
+    });
+    return () => sub.remove();
+  }, [visible]);
+
+  // Closing (button or swipe down) saves any last changes first.
+  const handleClose = useCallback(() => {
+    saveRef.current();
+    onClose();
+  }, [onClose]);
+
+  const statusLabel = {
+    idle: 'Draft',
+    saving: 'Saving…',
+    saved: 'Saved',
+    error: 'Not saved · Retry',
+  }[status];
 
   const handleDelete = useCallback(() => {
-    if (!entry) return;
+    if (entryId == null) return;
     Alert.alert(
       'Delete Entry',
       'This journal entry will be permanently deleted.',
@@ -90,13 +164,21 @@ function JournalEntrySheet({visible, entry, onClose}: Props) {
           text: 'Delete',
           style: 'destructive',
           onPress: async () => {
-            await deleteJournal(entry.id);
-            onClose();
+            // Stop auto-save first so closing doesn't save the entry again.
+            deletedRef.current = true;
+            try {
+              await inFlightRef.current;
+              await deleteJournal(entryId);
+              onClose();
+            } catch {
+              deletedRef.current = false;
+              Alert.alert('Error', 'Unable to delete this entry.');
+            }
           },
         },
       ],
     );
-  }, [entry, deleteJournal, onClose]);
+  }, [entryId, deleteJournal, onClose]);
 
   const formattedDate = useMemo(() => {
     const d = entry ? dayjs(entry.createdAt) : dayjs();
@@ -126,7 +208,8 @@ function JournalEntrySheet({visible, entry, onClose}: Props) {
         // ── Header ─────────────────────────────────────────────────
         closeRow: {
           flexDirection: 'row',
-          justifyContent: 'flex-end',
+          alignItems: 'center',
+          justifyContent: 'space-between',
           paddingHorizontal: spacing.lg,
           paddingTop: spacing.xs,
           paddingBottom: spacing.sm,
@@ -210,32 +293,22 @@ function JournalEntrySheet({visible, entry, onClose}: Props) {
           minHeight: 90,
           paddingTop: 0,
         },
-        // ── Save bar ───────────────────────────────────────────────
-        saveBarOuter: {
-          paddingHorizontal: spacing.lg,
-          paddingTop: spacing.sm,
-          paddingBottom: spacing.xl,
+        // ── Save status ────────────────────────────────────────────
+        statusText: {
+          ...typography.caption1,
+          fontWeight: '600',
+          color: colors.muted,
         },
-        saveBtn: {
-          height: 52,
-          borderRadius: radius.lg,
-          overflow: 'hidden',
-          backgroundColor: primaryDark,
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'center',
+        statusError: {
+          color: colors.destructive,
         },
-        saveBtnText: {
-          ...typography.headline,
-          fontWeight: '700',
-          color: '#FFFDF5',
-          letterSpacing: 0.3,
-        },
-        saveBtnDisabled: {
-          opacity: 0.45,
+        autosaveNote: {
+          ...typography.caption1,
+          color: colors.muted,
+          textAlign: 'center',
+          marginTop: -spacing.sm,
         },
       }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [colors, isDark],
   );
 
@@ -244,8 +317,8 @@ function JournalEntrySheet({visible, entry, onClose}: Props) {
       visible={visible}
       animationType="slide"
       presentationStyle="pageSheet"
-      onRequestClose={onClose}
-      onDismiss={onClose}>
+      onRequestClose={handleClose}
+      onDismiss={handleClose}>
       <View style={styles.sheet}>
         <KeyboardAvoidingView
           style={styles.kav}
@@ -254,7 +327,17 @@ function JournalEntrySheet({visible, entry, onClose}: Props) {
           <View style={styles.grabber} />
           {/* Close button — above the card */}
           <View style={styles.closeRow}>
-            <CloseButton onPress={onClose} />
+            <Pressable
+              disabled={status !== 'error'}
+              onPress={() => saveRef.current()}
+              hitSlop={8}
+              accessibilityRole={status === 'error' ? 'button' : 'text'}
+              accessibilityLabel={statusLabel}>
+              <Text style={[styles.statusText, status === 'error' && styles.statusError]}>
+                {statusLabel}
+              </Text>
+            </Pressable>
+            <CloseButton onPress={handleClose} />
           </View>
 
           {/* Header card */}
@@ -325,46 +408,11 @@ function JournalEntrySheet({visible, entry, onClose}: Props) {
               </View>
             </View>
 
-            {/* Bottom padding so content doesn't hide behind save bar */}
+            <Text style={styles.autosaveNote}>Changes save automatically as you type.</Text>
             <View style={{height: spacing.xl}} />
           </ScrollView>
 
-          {/* Save bar with gradient fade */}
-          <View>
-            <LinearGradient
-              colors={[
-                isDark ? 'rgba(14,10,6,0)' : 'rgba(255,253,245,0)',
-                isDark ? 'rgba(14,10,6,1)' : 'rgba(255,253,245,1)',
-              ]}
-              style={{height: 28, marginBottom: -1}}
-              pointerEvents="none"
-            />
-            <View
-              style={[
-                styles.saveBarOuter,
-                {backgroundColor: isDark ? '#0E0A06' : colors.background},
-              ]}>
-              <Pressable
-                style={({pressed}) => [
-                  styles.saveBtn,
-                  (isSaving || !entryText.trim()) && styles.saveBtnDisabled,
-                  pressed && {opacity: 0.8},
-                ]}
-                onPress={handleSave}
-                disabled={isSaving || !entryText.trim()}>
-                {isSaving ? (
-                  <ActivityIndicator color="#FFFDF5" />
-                ) : (
-                  <Text style={styles.saveBtnText}>
-                    {isEditing ? 'Save Changes' : 'Save Entry'}
-                  </Text>
-                )}
-              </Pressable>
-            </View>
-          </View>
-
-          {/* Floats just above the save bar while the keyboard is open */}
-          <KeyboardDismissButton bottom={104} />
+          <KeyboardDismissButton />
         </KeyboardAvoidingView>
       </View>
     </Modal>

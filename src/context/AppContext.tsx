@@ -202,8 +202,6 @@ function AppProvider({children}: {children: ReactNode}) {
       const res = await authApi.login(email.trim().toLowerCase(), password);
       const user: AuthUser = {id: res.id, fullName: res.full_name, email: res.email, role: 'user', createdAt: new Date().toISOString()};
       await persistSession(res.auth_token, user);
-      setAuthMessageTone('success');
-      setAuthMessage('Welcome back.');
       return true;
     } catch (err) {
       setAuthMessageTone('error');

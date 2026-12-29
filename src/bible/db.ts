@@ -1,18 +1,18 @@
-import {open, OPSQLiteConnection} from '@op-engineering/op-sqlite';
+import {open, type DB} from '@op-engineering/op-sqlite';
 
-let _db: OPSQLiteConnection | null = null;
+let _db: DB | null = null;
 
-export function getDb(): OPSQLiteConnection {
+export function getDb(): DB {
   if (_db) {
     return _db;
   }
 
   _db = open({name: 'bible.db'});
 
-  _db.execute('PRAGMA journal_mode = WAL');
+  _db.executeSync('PRAGMA journal_mode = WAL');
 
   // Generic key-value cache for translation list, book lists, online chapters
-  _db.execute(`
+  _db.executeSync(`
     CREATE TABLE IF NOT EXISTS cache (
       key TEXT PRIMARY KEY,
       val TEXT NOT NULL,
@@ -21,7 +21,7 @@ export function getDb(): OPSQLiteConnection {
   `);
 
   // Tracks which translations have been fully downloaded
-  _db.execute(`
+  _db.executeSync(`
     CREATE TABLE IF NOT EXISTS translations (
       id            TEXT PRIMARY KEY,
       name          TEXT,
@@ -31,7 +31,7 @@ export function getDb(): OPSQLiteConnection {
   `);
 
   // All downloaded verse content
-  _db.execute(`
+  _db.executeSync(`
     CREATE TABLE IF NOT EXISTS verses (
       translation TEXT    NOT NULL,
       book        TEXT    NOT NULL,
@@ -42,13 +42,13 @@ export function getDb(): OPSQLiteConnection {
     )
   `);
 
-  _db.execute(`
+  _db.executeSync(`
     CREATE INDEX IF NOT EXISTS idx_verse_lookup
     ON verses (translation, book, chapter)
   `);
 
   // Chapter section headings (e.g. "Hannah's Prayer")
-  _db.execute(`
+  _db.executeSync(`
     CREATE TABLE IF NOT EXISTS passage_titles (
       translation TEXT    NOT NULL,
       book        TEXT    NOT NULL,
@@ -60,7 +60,7 @@ export function getDb(): OPSQLiteConnection {
     )
   `);
 
-  _db.execute(`
+  _db.executeSync(`
     CREATE INDEX IF NOT EXISTS idx_passage_title_lookup
     ON passage_titles (translation, book, chapter)
   `);

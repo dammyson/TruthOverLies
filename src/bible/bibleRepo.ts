@@ -2,6 +2,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as bibleApi from '../api/bible';
 import {ApiError} from '../api/types';
 import {getDb} from './db';
+import {osisToPlainText} from './osisRichText';
+import {parseQuery, scoreVerse} from './verseSearch';
 
 const sleep = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
 
@@ -9,14 +11,14 @@ const sleep = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, m
 
 function cacheGet<T>(key: string): T | null {
   const db = getDb();
-  const result = db.execute('SELECT val FROM cache WHERE key = ?', [key]);
-  const row = result.rows?._array?.[0];
-  return row ? (JSON.parse(row.val) as T) : null;
+  const result = db.executeSync('SELECT val FROM cache WHERE key = ?', [key]);
+  const row = result.rows[0];
+  return row ? (JSON.parse(String(row.val)) as T) : null;
 }
 
 function cacheSet(key: string, value: unknown): void {
   const db = getDb();
-  db.execute(
+  db.executeSync(
     'INSERT OR REPLACE INTO cache (key, val, ts) VALUES (?, ?, ?)',
     [key, JSON.stringify(value), new Date().toISOString()],
   );
@@ -36,9 +38,8 @@ let _downloadedSet: Set<string> | null = null;
 
 function refreshDownloadedSet(): Set<string> {
   const db = getDb();
-  const result = db.execute('SELECT id FROM translations');
-  const rows: Array<{id: string}> = result.rows?._array ?? [];
-  _downloadedSet = new Set(rows.map(r => r.id));
+  const result = db.executeSync('SELECT id FROM translations');
+  _downloadedSet = new Set(result.rows.map(r => String(r.id)));
   return _downloadedSet;
 }
 
@@ -111,18 +112,21 @@ export async function getChapterContent(
   // 1. Offline — read directly from the downloaded verses table
   if (await isTranslationDownloaded(translation)) {
     const db = getDb();
-    const result = db.execute(
+    const result = db.executeSync(
       'SELECT verse, text FROM verses WHERE translation = ? AND book = ? AND chapter = ? ORDER BY verse ASC',
       [translation, bookId, chapter],
     );
-    const rows: Array<{verse: number; text: string}> = result.rows?._array ?? [];
+    const rows = result.rows as Array<{verse: number; text: string}>;
     if (rows.length > 0) {
-      const titleResult = db.execute(
+      const titleResult = db.executeSync(
         'SELECT verse_start, verse_end, title FROM passage_titles WHERE translation = ? AND book = ? AND chapter = ? ORDER BY verse_start ASC',
         [translation, bookId, chapter],
       );
-      const titleRows: Array<{verse_start: number; verse_end: number | null; title: string}> =
-        titleResult.rows?._array ?? [];
+      const titleRows = titleResult.rows as Array<{
+        verse_start: number;
+        verse_end: number | null;
+        title: string;
+      }>;
 
       return {
         verses: rows.map(r => ({chapter, verse: r.verse, text: r.text})),
@@ -215,13 +219,12 @@ export async function downloadTranslation(
     }
 
     const totalBooks = bookEntries.length;
-    bookEntries.forEach(([bookId, bookData], index) => {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      db.transaction((tx: any) => {
+    for (const [index, [bookId, bookData]] of bookEntries.entries()) {
+      await db.transaction(async tx => {
         for (const chStr of Object.keys(bookData)) {
           const ch = Number(chStr);
           for (const vStr of Object.keys(bookData[chStr])) {
-            tx.execute(
+            await tx.execute(
               'INSERT OR REPLACE INTO verses (translation, book, chapter, verse, text) VALUES (?, ?, ?, ?, ?)',
               [translationId, bookId, ch, Number(vStr), bookData[chStr][vStr]],
             );
@@ -230,16 +233,15 @@ export async function downloadTranslation(
       });
 
       onProgress((index + 1) / totalBooks);
-    });
+    }
 
     const passageTitles = payload.passage_titles ?? {};
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    db.transaction((tx: any) => {
-      Object.entries(passageTitles).forEach(([bookId, chapterMap]) => {
-        Object.entries(chapterMap).forEach(([chapterStr, sections]) => {
+    await db.transaction(async tx => {
+      for (const [bookId, chapterMap] of Object.entries(passageTitles)) {
+        for (const [chapterStr, sections] of Object.entries(chapterMap)) {
           const chapterNum = Number(chapterStr);
-          sections.forEach(section => {
-            tx.execute(
+          for (const section of sections) {
+            await tx.execute(
               'INSERT OR REPLACE INTO passage_titles (translation, book, chapter, verse_start, verse_end, title) VALUES (?, ?, ?, ?, ?, ?)',
               [
                 translationId,
@@ -250,15 +252,14 @@ export async function downloadTranslation(
                 section.title,
               ],
             );
-          });
-        });
-      });
+          }
+        }
+      }
     });
 
     const version = Number(payload.version ?? 1);
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    db.transaction((tx: any) => {
-      tx.execute(
+    await db.transaction(async tx => {
+      await tx.execute(
         'INSERT OR REPLACE INTO translations (id, downloaded_at, version) VALUES (?, ?, ?)',
         [translationId, new Date().toISOString(), version],
       );
@@ -278,16 +279,17 @@ export async function downloadTranslation(
 
 export async function deleteTranslation(translationId: string): Promise<void> {
   const db = getDb();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  db.transaction((tx: any) => {
-    tx.execute('DELETE FROM verses WHERE translation = ?', [translationId]);
-    tx.execute('DELETE FROM passage_titles WHERE translation = ?', [translationId]);
-    tx.execute('DELETE FROM translations WHERE id = ?', [translationId]);
+  await db.transaction(async tx => {
+    await tx.execute('DELETE FROM verses WHERE translation = ?', [translationId]);
+    await tx.execute('DELETE FROM passage_titles WHERE translation = ?', [translationId]);
+    await tx.execute('DELETE FROM translations WHERE id = ?', [translationId]);
   });
   refreshDownloadedSet();
 }
 
 // ── Search (SQLite only — requires downloaded translation) ────────────────────
+// Matches words, not the exact phrase, so "thus said the Lord" finds "Thus saith
+// the LORD". Results are plain text (markup stripped), best match first.
 
 export type SearchResult = {
   bookId: string;
@@ -308,24 +310,65 @@ export async function searchVerses(
   const downloaded = await isTranslationDownloaded(translation);
   if (!downloaded) return [];
 
+  const terms = parseQuery(trimmed);
+  if (terms.length === 0) return [];
+
   const books = await getBooks(translation);
   const bookMap = new Map(books.map(b => [b.id, b.name]));
-
+  const bookOrder = new Map(books.map((b, i) => [b.id, i]));
   const db = getDb();
-  const result = db.execute(
-    'SELECT book, chapter, verse, text FROM verses WHERE translation = ? AND text LIKE ? ORDER BY book, chapter, verse LIMIT ?',
-    [translation, `%${trimmed}%`, limit],
+
+  // SQL narrows the candidates (a LIKE per form of each word), then each verse
+  // is scored on its plain text: the stored text carries OSIS markup between words.
+  const runPass = (requireAll: boolean, minMatched: number) => {
+    const groups = terms.map(
+      t => `(${t.likePatterns.map(() => 'lower(text) LIKE ?').join(' OR ')})`,
+    );
+    const params = terms.flatMap(t => t.likePatterns.map(p => `%${p}%`));
+    const result = db.executeSync(
+      `SELECT book, chapter, verse, text FROM verses WHERE translation = ? AND (${groups.join(
+        requireAll ? ' AND ' : ' OR ',
+      )}) LIMIT 5000`,
+      [translation, ...params],
+    );
+    const rows = result.rows as Array<{
+      book: string;
+      chapter: number;
+      verse: number;
+      text: string;
+    }>;
+    return rows
+      .map(r => {
+        const text = osisToPlainText(r.text);
+        return {row: r, text, score: scoreVerse(text, trimmed, terms, minMatched)};
+      })
+      .filter(hit => hit.score > 0);
+  };
+
+  // Verses with every word first; if few, also those missing one word.
+  let hits = runPass(true, terms.length);
+  if (hits.length < 20 && terms.length > 1) {
+    const seen = new Set(hits.map(h => `${h.row.book}.${h.row.chapter}.${h.row.verse}`));
+    const extra = runPass(false, Math.max(1, terms.length - 1)).filter(
+      h => !seen.has(`${h.row.book}.${h.row.chapter}.${h.row.verse}`),
+    );
+    hits = hits.concat(extra);
+  }
+
+  hits.sort(
+    (a, b) =>
+      b.score - a.score ||
+      (bookOrder.get(a.row.book) ?? 999) - (bookOrder.get(b.row.book) ?? 999) ||
+      a.row.chapter - b.row.chapter ||
+      a.row.verse - b.row.verse,
   );
 
-  const rows: Array<{book: string; chapter: number; verse: number; text: string}> =
-    result.rows?._array ?? [];
-
-  return rows.map(r => ({
-    bookId: r.book,
-    bookName: bookMap.get(r.book) ?? r.book,
-    chapter: r.chapter,
-    verse: r.verse,
-    text: r.text,
+  return hits.slice(0, limit).map(({row, text}) => ({
+    bookId: row.book,
+    bookName: bookMap.get(row.book) ?? row.book,
+    chapter: row.chapter,
+    verse: row.verse,
+    text,
   }));
 }
 
