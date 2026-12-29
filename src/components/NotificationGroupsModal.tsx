@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 
 import {getNotificationGroups, NotificationGroup, setGroupSubscription} from '../api/notifications';
+import DailyVerseSetting from './DailyVerseSetting';
 import {useAppContext} from '../context/AppContext';
 import {useTheme} from '../context/ThemeContext';
 import {radius, spacing} from '../theme/spacing';
@@ -77,6 +78,11 @@ function NotificationGroupsModal({visible, onClose}: {visible: boolean; onClose:
         text: {fontSize: 14, lineHeight: 21, color: colors.muted, marginTop: spacing.xs},
         list: {flexGrow: 0, marginVertical: spacing.md},
         row: {flexDirection: 'row', alignItems: 'center', paddingVertical: spacing.sm},
+        divider: {
+          height: StyleSheet.hairlineWidth,
+          backgroundColor: colors.border,
+          marginVertical: spacing.sm,
+        },
         name: {flex: 1, fontSize: 16, color: colors.text, marginRight: spacing.md},
         button: {
           minHeight: 50,
@@ -100,6 +106,8 @@ function NotificationGroupsModal({visible, onClose}: {visible: boolean; onClose:
           <Text style={styles.title}>Notifications</Text>
           <Text style={styles.text}>Choose what you'd like to hear about.</Text>
           <ScrollView style={styles.list}>
+            <DailyVerseSetting />
+            <View style={styles.divider} />
             {!groups && !error && <ActivityIndicator color={colors.primary} />}
             {groups?.length === 0 && <Text style={styles.text}>There are no groups to join yet.</Text>}
             {groups?.map(group => (

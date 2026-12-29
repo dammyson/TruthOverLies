@@ -3,6 +3,7 @@ import {ActivityIndicator, StyleSheet, View} from 'react-native';
 import {NavigationContainer, DefaultTheme} from '@react-navigation/native';
 
 import {useAppContext} from '../context/AppContext';
+import {useDailyVerseNotifications} from '../notifications/dailyVerse';
 import {useTheme} from '../context/ThemeContext';
 import {colors} from '../theme/colors';
 import AuthNavigator from './AuthNavigator';
@@ -23,6 +24,7 @@ const navigationTheme = {
 function AppNavigator() {
   const {currentUser, isInitialising} = useAppContext();
   const {colors: themeColors} = useTheme();
+  useDailyVerseNotifications(!isInitialising && !!currentUser);
 
   return (
     <NavigationContainer theme={navigationTheme}>

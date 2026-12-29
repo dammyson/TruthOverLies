@@ -1,6 +1,6 @@
 type AppEnv = 'local' | 'dev' | 'prod';
 
-const APP_ENV: AppEnv = 'prod';
+const APP_ENV: AppEnv = 'dev';
 
 const BASE_URLS: Record<AppEnv, string> = {
   local: 'http://127.0.0.1:8000',
@@ -9,7 +9,11 @@ const BASE_URLS: Record<AppEnv, string> = {
 };
 
 // Shown on the login screen, so it's clear which server the app is using.
-const ENV_LABELS: Record<AppEnv, string | null> = {local: 'LOCAL', dev: 'TEST', prod: null};
+const ENV_LABELS: Record<AppEnv, string | null> = {
+  local: 'LOCAL',
+  dev: 'TEST',
+  prod: null,
+};
 
 export const ENV_LABEL = ENV_LABELS[APP_ENV];
 export const BASE_URL = BASE_URLS[APP_ENV];
