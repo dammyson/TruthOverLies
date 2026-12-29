@@ -1,7 +1,13 @@
-import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
-  ActivityIndicator,
   Alert,
+  AppState,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -35,18 +41,26 @@ import { radius, spacing } from '../../theme/spacing';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'SermonNoteDetail'>;
 
+/** How long typing must pause before the note saves on its own. */
+const AUTOSAVE_DELAY_MS = 1200;
+const UNTITLED = 'Untitled sermon';
+const EMPTY_BODY = '<p></p>';
+
+type SaveStatus = 'idle' | 'saving' | 'saved' | 'error';
+
+const snapshotKey = (title: string, sermonDate: string, body: string) =>
+  JSON.stringify([title.trim(), sermonDate, body]);
+
 function SermonNoteDetailScreen({ route, navigation }: Props) {
   const { colors, isDark } = useTheme();
-  const {
-    sermonNotes,
-    createSermonNote,
-    updateSermonNote,
-    deleteSermonNote,
-    isSaving,
-  } = useSermonNotes();
+  const { sermonNotes, createSermonNote, updateSermonNote, deleteSermonNote } =
+    useSermonNotes();
 
+  // Set as soon as the first auto-save creates the note.
   const noteId = route.params?.noteId;
-  const existing = sermonNotes.find(item => item.id === noteId);
+  const [existing] = useState(() =>
+    sermonNotes.find(item => item.id === noteId),
+  );
 
   const richEditor = useRef<RichEditor>(null);
 
@@ -55,10 +69,88 @@ function SermonNoteDetailScreen({ route, navigation }: Props) {
     existing?.sermonDate ?? new Date().toISOString().slice(0, 10),
   );
   const [body, setBody] = useState(existing?.body ?? '');
-  const [savedAt, setSavedAt] = useState<Date | null>(
-    existing ? new Date() : null,
+  const [status, setStatus] = useState<SaveStatus>(
+    existing ? 'saved' : 'idle',
   );
   const [showPicker, setShowPicker] = useState(false);
+
+  // ── Auto-save ────────────────────────────────────────────────────────────
+  // Refs, so the save that runs when the screen closes sees the latest text.
+  const noteIdRef = useRef<number | undefined>(noteId);
+  const latestRef = useRef({ title, sermonDate, body });
+  latestRef.current = { title, sermonDate, body };
+  const lastSavedKeyRef = useRef(
+    existing
+      ? snapshotKey(existing.title, existing.sermonDate, existing.body)
+      : snapshotKey('', sermonDate, ''),
+  );
+  const inFlightRef = useRef<Promise<void> | null>(null);
+  const deletedRef = useRef(false);
+
+  const saveRef = useRef<() => Promise<void>>(async () => {});
+  saveRef.current = async () => {
+    // One save at a time: wait for the running one, then save what changed since.
+    while (inFlightRef.current) {
+      await inFlightRef.current;
+    }
+    if (deletedRef.current) return;
+
+    const latest = latestRef.current;
+    const key = snapshotKey(latest.title, latest.sermonDate, latest.body);
+    if (key === lastSavedKeyRef.current) return;
+    // Don't create an empty note just because the screen was opened.
+    if (!latest.title.trim() && !stripHtmlToPlainText(latest.body)) return;
+
+    const params = {
+      title: latest.title.trim() || UNTITLED,
+      sermonDate: latest.sermonDate,
+      // The server rejects an empty body; an empty paragraph is what the editor
+      // itself holds when blank, and shows as no text in the notes list.
+      body: latest.body.trim() ? latest.body : EMPTY_BODY,
+    };
+    const run = (async () => {
+      setStatus('saving');
+      try {
+        if (noteIdRef.current == null) {
+          const created = await createSermonNote(params);
+          noteIdRef.current = created.id;
+          navigation.setParams({ noteId: created.id });
+        } else {
+          await updateSermonNote(noteIdRef.current, params);
+        }
+        lastSavedKeyRef.current = key;
+        setStatus('saved');
+      } catch {
+        setStatus('error');
+      }
+    })();
+    inFlightRef.current = run;
+    try {
+      await run;
+    } finally {
+      inFlightRef.current = null;
+    }
+  };
+
+  // Save once typing pauses.
+  useEffect(() => {
+    const timer = setTimeout(() => saveRef.current(), AUTOSAVE_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [title, sermonDate, body]);
+
+  // Save straight away when leaving the screen or the app.
+  useEffect(() => {
+    const unsubscribe = navigation.addListener('beforeRemove', () => {
+      saveRef.current();
+    });
+    const appState = AppState.addEventListener('change', next => {
+      if (next !== 'active') saveRef.current();
+    });
+    return () => {
+      unsubscribe();
+      appState.remove();
+    };
+  }, [navigation]);
 
   const dateObj = useMemo(() => {
     const parsed = new Date(sermonDate + 'T00:00:00');
@@ -82,72 +174,39 @@ function SermonNoteDetailScreen({ route, navigation }: Props) {
     });
   }, [dateObj]);
 
-  const savedLabel = useMemo(() => {
-    if (!savedAt) return null;
-    const mins = Math.floor((Date.now() - savedAt.getTime()) / 60000);
-    if (mins < 1) return 'Saved just now';
-    if (mins === 1) return 'Saved 1 min ago';
-    return `Saved ${mins} min ago`;
-  }, [savedAt]);
-
-  // "Draft" / "Editing" badge in navigation header
+  // Save status badge in the navigation header. Tapping "Not saved" retries.
   useLayoutEffect(() => {
+    const label = {
+      idle: 'Draft',
+      saving: 'Saving…',
+      saved: 'Saved',
+      error: 'Not saved · Retry',
+    }[status];
     navigation.setOptions({
       headerRight: () => (
-        <View
-          style={{
-            borderRadius: radius.full,
-            overflow: 'hidden',
-          }}
+        <Pressable
+          disabled={status !== 'error'}
+          onPress={() => saveRef.current()}
+          hitSlop={8}
+          accessibilityRole={status === 'error' ? 'button' : 'text'}
+          accessibilityLabel={label}
+          style={{ borderRadius: radius.full, overflow: 'hidden' }}
         >
           <Text
             style={{
               ...typography.caption1,
-              color: colors.muted,
+              color: status === 'error' ? colors.destructive : colors.muted,
               fontWeight: '600',
               paddingHorizontal: 10,
               paddingVertical: 4,
             }}
           >
-            {noteId == null ? 'Draft' : 'Editing'}
+            {label}
           </Text>
-        </View>
+        </Pressable>
       ),
     });
-  }, [navigation, isDark, colors, noteId]);
-
-  const handleSave = async () => {
-    if (!title.trim()) {
-      Alert.alert('Missing title', 'Please enter a sermon title.');
-      return;
-    }
-    const stripped = stripHtmlToPlainText(body);
-    if (!stripped) {
-      Alert.alert('Missing body', 'Please enter the sermon note body.');
-      return;
-    }
-
-    try {
-      if (noteId == null) {
-        const created = await createSermonNote({
-          title: title.trim(),
-          sermonDate: sermonDate.trim(),
-          body,
-        });
-        setSavedAt(new Date());
-        navigation.replace('SermonNoteDetail', { noteId: created.id });
-      } else {
-        await updateSermonNote(noteId, {
-          title: title.trim(),
-          sermonDate: sermonDate.trim(),
-          body,
-        });
-        setSavedAt(new Date());
-      }
-    } catch {
-      Alert.alert('Error', 'Unable to save sermon note.');
-    }
-  };
+  }, [navigation, colors, status]);
 
   const handleDelete = () => {
     if (noteId == null) return;
@@ -160,10 +219,14 @@ function SermonNoteDetailScreen({ route, navigation }: Props) {
           text: 'Delete',
           style: 'destructive',
           onPress: async () => {
+            // Stop auto-save first so leaving the screen doesn't save it again.
+            deletedRef.current = true;
             try {
+              await inFlightRef.current;
               await deleteSermonNote(noteId);
               navigation.goBack();
             } catch {
+              deletedRef.current = false;
               Alert.alert('Error', 'Unable to delete sermon note.');
             }
           },
@@ -240,42 +303,19 @@ function SermonNoteDetailScreen({ route, navigation }: Props) {
           textAlign: 'right',
           marginTop: 6,
         },
-        divider: {
-          height: StyleSheet.hairlineWidth,
-          backgroundColor: colors.border,
-          marginTop: spacing.md,
-        },
-        saveBtn: {
-          backgroundColor: colors.primaryDark,
-          borderRadius: radius.lg,
-          paddingVertical: 16,
-          alignItems: 'center',
-          marginTop: spacing.lg,
-        },
-        saveBtnDisabled: {
-          opacity: 0.6,
-        },
-        saveBtnText: {
-          ...typography.subhead,
-          color: '#FFFDF5',
-          fontWeight: '700',
-        },
-        cancelRow: {
-          alignItems: 'center',
-          paddingVertical: spacing.md,
-        },
-        cancelText: {
-          ...typography.subhead,
-          color: colors.muted,
-          fontWeight: '600',
+        deleteBar: {
+          borderTopWidth: StyleSheet.hairlineWidth,
+          borderTopColor: colors.border,
+          marginHorizontal: spacing.md + 2,
         },
         deleteRow: {
           alignItems: 'center',
-          paddingVertical: spacing.sm,
+          paddingVertical: spacing.md,
         },
+        pressed: { opacity: 0.6 },
         deleteText: {
           ...typography.footnote,
-          color: '#BE3B3B',
+          color: colors.destructive,
           fontWeight: '600',
         },
       }),
@@ -426,47 +466,28 @@ function SermonNoteDetailScreen({ route, navigation }: Props) {
               }}
             />
 
-            {savedLabel != null && (
-              <Text style={styles.savedText}>{savedLabel}</Text>
-            )}
-
-            <View style={styles.divider} />
-
-            {/* SAVE NOTE */}
-            <Pressable
-              style={({ pressed }) => [
-                styles.saveBtn,
-                (pressed || isSaving) && styles.saveBtnDisabled,
-              ]}
-              onPress={handleSave}
-              disabled={isSaving}
-            >
-              {isSaving ? (
-                <ActivityIndicator color="#FFFDF5" />
-              ) : (
-                <Text style={styles.saveBtnText}>Save Note</Text>
-              )}
-            </Pressable>
-
-            {/* CANCEL */}
-            <Pressable
-              style={styles.cancelRow}
-              onPress={() => navigation.goBack()}
-            >
-              <Text style={styles.cancelText}>Cancel</Text>
-            </Pressable>
-
-            {/* DELETE (existing notes only) */}
-            {noteId != null && (
-              <Pressable style={styles.deleteRow} onPress={handleDelete}>
-                <Text style={styles.deleteText}>Delete note</Text>
-              </Pressable>
-            )}
+            <Text style={styles.savedText}>
+              Changes save automatically as you type.
+            </Text>
           </ScrollView>
           <KeyboardDismissButton
             onDismiss={() => richEditor.current?.blurContentEditor()}
           />
         </KeyboardAvoidingView>
+
+        {/* DELETE, pinned to the bottom (once the note exists). Outside the
+            keyboard-avoiding view so the keyboard covers it while typing. */}
+        {noteId != null && (
+          <View style={styles.deleteBar}>
+            <Pressable
+              style={({ pressed }) => [styles.deleteRow, pressed && styles.pressed]}
+              onPress={handleDelete}
+              accessibilityRole="button"
+            >
+              <Text style={styles.deleteText}>Delete note</Text>
+            </Pressable>
+          </View>
+        )}
       </SafeAreaView>
     </View>
   );

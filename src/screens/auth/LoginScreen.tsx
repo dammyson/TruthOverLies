@@ -1,5 +1,12 @@
-import React, { useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
+import React, { useMemo, useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 import AuthCard from '../../components/AuthCard';
@@ -25,6 +32,7 @@ function LoginScreen({ navigation }: Props) {
   const { colors } = useTheme();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const passwordRef = useRef<TextInput>(null);
   const { isTransitioning: isLoggingIn, runWithTransition: runLogin } =
     useTransitionAction();
   const { isTransitioning: isGuestLoading, runWithTransition: runGuest } =
@@ -33,9 +41,28 @@ function LoginScreen({ navigation }: Props) {
   const styles = useMemo(
     () =>
       StyleSheet.create({
+        divider: {
+          flexDirection: 'row',
+          alignItems: 'center',
+          marginTop: 4,
+          marginBottom: 12,
+        },
+        dividerLine: {
+          flex: 1,
+          height: StyleSheet.hairlineWidth,
+          backgroundColor: colors.border,
+        },
+        dividerText: {
+          marginHorizontal: 12,
+          fontSize: 12,
+          lineHeight: 16,
+          fontWeight: '600',
+          color: colors.muted,
+          letterSpacing: 0.5,
+        },
         guestButton: {
-          minHeight: 46,
-          borderRadius: 14,
+          minHeight: 50,
+          borderRadius: 16,
           borderWidth: 1,
           borderColor: colors.border,
           backgroundColor: colors.surfaceStrong,
@@ -52,14 +79,15 @@ function LoginScreen({ navigation }: Props) {
           fontWeight: '700',
           color: colors.primaryDark,
         },
+        forgotWrap: { alignSelf: 'flex-end' },
         forgotLink: {
           fontSize: 13,
           lineHeight: 20,
           color: colors.primaryDark,
           fontWeight: '600',
           textAlign: 'right',
-          marginBottom: 12,
-          marginTop: -4,
+          marginBottom: 4,
+          marginTop: -2,
         },
         footerText: {
           fontSize: 13,
@@ -81,28 +109,46 @@ function LoginScreen({ navigation }: Props) {
         <MessageBanner message={authMessage} tone={authMessageTone} />
         <FormField
           autoCapitalize="none"
+          autoComplete="email"
+          autoCorrect={false}
+          icon="mail"
           keyboardType="email-address"
           label="Email"
           onChangeText={value => {
             clearAuthMessage();
             setEmail(value);
           }}
+          onSubmitEditing={() => passwordRef.current?.focus()}
           placeholder="you@example.com"
+          returnKeyType="next"
+          submitBehavior="submit"
+          textContentType="emailAddress"
           value={email}
         />
         <FormField
+          ref={passwordRef}
+          autoCapitalize="none"
+          autoComplete="current-password"
+          icon="lock"
           label="Password"
           onChangeText={value => {
             clearAuthMessage();
             setPassword(value);
           }}
-          placeholder="••••••••"
+          onSubmitEditing={() => {
+            runLogin(() => login(email, password));
+          }}
+          placeholder="Enter your password"
+          returnKeyType="go"
           secureTextEntry
+          textContentType="password"
           value={password}
         />
         <Pressable
           accessibilityRole="button"
-          onPress={() => navigation.navigate('ForgotPassword')}>
+          hitSlop={8}
+          onPress={() => navigation.navigate('ForgotPassword')}
+          style={styles.forgotWrap}>
           <Text style={styles.forgotLink}>Forgot password?</Text>
         </Pressable>
         <PrimaryButton
@@ -112,6 +158,11 @@ function LoginScreen({ navigation }: Props) {
             runLogin(() => login(email, password));
           }}
         />
+        <View style={styles.divider}>
+          <View style={styles.dividerLine} />
+          <Text style={styles.dividerText}>OR</Text>
+          <View style={styles.dividerLine} />
+        </View>
         <Pressable
           accessibilityRole="button"
           disabled={isGuestLoading}

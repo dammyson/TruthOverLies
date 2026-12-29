@@ -13,6 +13,8 @@ export type Colors = {
   placeholder: string;
   errorBg: string;
   errorText: string;
+  /** Red for destructive actions such as Delete Account. */
+  destructive: string;
   successBg: string;
   successText: string;
   tabIdle: string;
@@ -36,6 +38,7 @@ export const lightColors: Colors = {
   placeholder: '#9E9B8E',
   errorBg: '#F8E4DE',
   errorText: '#8C4D39',
+  destructive: '#C62828',
   successBg: '#E5EFE4',
   successText: '#4A7845',
   tabIdle: '#B0AD9E',
@@ -59,6 +62,7 @@ export const darkColors: Colors = {
   placeholder: '#6E6B5E',
   errorBg: '#2D1A16',
   errorText: '#E89080',
+  destructive: '#FF6B6B',
   successBg: '#1A2D18',
   successText: '#90C888',
   tabIdle: '#6E6B5E',
