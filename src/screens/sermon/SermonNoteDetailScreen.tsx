@@ -1,4 +1,5 @@
 import React, {
+  useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -8,7 +9,8 @@ import React, {
 import {
   Alert,
   AppState,
-  KeyboardAvoidingView,
+  Dimensions,
+  Keyboard,
   Platform,
   Pressable,
   ScrollView,
@@ -18,7 +20,10 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from 'react-native-safe-area-context';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import Svg, { Path, Rect } from 'react-native-svg';
 import DateTimePicker, {
@@ -34,6 +39,7 @@ import { launchImageLibrary } from 'react-native-image-picker';
 import KeyboardDismissButton from '../../components/KeyboardDismissButton';
 import { RootStackParamList } from '../../navigation/RootNavigator';
 import { stripHtmlToPlainText } from '../../utils/text';
+import { localDateKey } from '../../utils/date';
 import { useTheme } from '../../context/ThemeContext';
 import { useSermonNotes } from '../../context/SermonNoteContext';
 import { typography } from '../../theme/typography';
@@ -66,7 +72,7 @@ function SermonNoteDetailScreen({ route, navigation }: Props) {
 
   const [title, setTitle] = useState(existing?.title ?? '');
   const [sermonDate, setSermonDate] = useState(
-    existing?.sermonDate ?? new Date().toISOString().slice(0, 10),
+    existing?.sermonDate ?? localDateKey(),
   );
   const [body, setBody] = useState(existing?.body ?? '');
   const [status, setStatus] = useState<SaveStatus>(
@@ -162,7 +168,7 @@ function SermonNoteDetailScreen({ route, navigation }: Props) {
       setShowPicker(false);
     }
     if (selected) {
-      setSermonDate(selected.toISOString().slice(0, 10));
+      setSermonDate(localDateKey(selected));
     }
   };
 
@@ -241,9 +247,10 @@ function SermonNoteDetailScreen({ route, navigation }: Props) {
         root: { flex: 1, backgroundColor: colors.background },
         safeArea: { flex: 1, backgroundColor: colors.background },
         scrollContent: {
+          flexGrow: 1,
           paddingHorizontal: spacing.md + 2,
           paddingTop: spacing.sm,
-          paddingBottom: spacing.xxl,
+          paddingBottom: spacing.md,
         },
         fieldLabel: {
           ...typography.eyebrow,
@@ -287,9 +294,12 @@ function SermonNoteDetailScreen({ route, navigation }: Props) {
           borderColor: colors.border,
           borderRadius: radius.md,
           overflow: 'hidden',
+          // Fill the rest of the screen, down to the toolbar.
+          flex: 1,
           minHeight: 200,
         },
         editor: {
+          flex: 1,
           backgroundColor: isDark ? colors.surface : colors.surfaceStrong,
         },
         toolbar: {
@@ -322,6 +332,49 @@ function SermonNoteDetailScreen({ route, navigation }: Props) {
     [colors, isDark],
   );
 
+  // Keep the editor above the keyboard. KeyboardAvoidingView measures this screen relative
+  // to the area under the header, so it leaves the bottom behind the keyboard. Pad by the
+  // keyboard's height instead, less what it already covers below the content: the delete
+  // bar and the bottom safe area (iOS; Android resizes the window itself).
+  const safeInsets = useSafeAreaInsets();
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
+  const [deleteBarHeight, setDeleteBarHeight] = useState(0);
+  useEffect(() => {
+    if (Platform.OS !== 'ios') return;
+    const onChange = Keyboard.addListener('keyboardWillChangeFrame', e => {
+      setKeyboardHeight(
+        Math.max(0, Dimensions.get('screen').height - e.endCoordinates.screenY),
+      );
+    });
+    const onHide = Keyboard.addListener('keyboardWillHide', () => setKeyboardHeight(0));
+    return () => {
+      onChange.remove();
+      onHide.remove();
+    };
+  }, []);
+  const keyboardInset = Math.max(
+    0,
+    keyboardHeight - safeInsets.bottom - (noteId != null ? deleteBarHeight : 0),
+  );
+
+  // When the notes editor gets focus, scroll its label to the top so the editor and the
+  // toolbar sit above the keyboard: right away, and again once the keyboard has shrunk
+  // the scroll area (see the ScrollView's onLayout).
+  const scrollRef = useRef<ScrollView>(null);
+  const bodyLabelYRef = useRef(0);
+  const editorFocusedRef = useRef(false);
+  const scrollToEditor = useCallback(() => {
+    if (editorFocusedRef.current) {
+      scrollRef.current?.scrollTo({ y: bodyLabelYRef.current, animated: true });
+    }
+  }, []);
+
+  // A tap outside the fields closes the keyboard, the rich-text editor's included.
+  const dismissKeyboard = useCallback(() => {
+    richEditor.current?.blurContentEditor();
+    Keyboard.dismiss();
+  }, []);
+
   return (
     <View style={styles.root}>
       <SafeAreaView style={styles.safeArea} edges={['bottom']}>
@@ -329,11 +382,14 @@ function SermonNoteDetailScreen({ route, navigation }: Props) {
           barStyle={isDark ? 'light-content' : 'dark-content'}
           backgroundColor={colors.background}
         />
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={{ flex: 1 }}
+        <Pressable
+          style={{ flex: 1, paddingBottom: keyboardInset }}
+          onPress={dismissKeyboard}
+          accessible={false}
         >
           <ScrollView
+            ref={scrollRef}
+            onLayout={scrollToEditor}
             contentContainerStyle={styles.scrollContent}
             showsVerticalScrollIndicator={false}
             keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
@@ -388,13 +444,27 @@ function SermonNoteDetailScreen({ route, navigation }: Props) {
             )}
 
             {/* BODY / NOTES */}
-            <Text style={styles.bodyLabel}>Body / Notes</Text>
+            <Text
+              style={styles.bodyLabel}
+              onLayout={e => {
+                bodyLabelYRef.current = e.nativeEvent.layout.y - spacing.sm;
+              }}
+            >
+              Body / Notes
+            </Text>
             <View style={styles.editorWrap}>
               <RichEditor
                 ref={richEditor}
                 style={styles.editor}
                 initialContentHTML={body}
                 onChange={setBody}
+                onFocus={() => {
+                  editorFocusedRef.current = true;
+                  setTimeout(scrollToEditor, 50);
+                }}
+                onBlur={() => {
+                  editorFocusedRef.current = false;
+                }}
                 placeholder="Write your sermon notes here…"
                 useContainer={false}
                 editorStyle={{
@@ -473,12 +543,15 @@ function SermonNoteDetailScreen({ route, navigation }: Props) {
           <KeyboardDismissButton
             onDismiss={() => richEditor.current?.blurContentEditor()}
           />
-        </KeyboardAvoidingView>
+        </Pressable>
 
         {/* DELETE, pinned to the bottom (once the note exists). Outside the
             keyboard-avoiding view so the keyboard covers it while typing. */}
         {noteId != null && (
-          <View style={styles.deleteBar}>
+          <View
+            style={styles.deleteBar}
+            onLayout={e => setDeleteBarHeight(e.nativeEvent.layout.height)}
+          >
             <Pressable
               style={({ pressed }) => [styles.deleteRow, pressed && styles.pressed]}
               onPress={handleDelete}
