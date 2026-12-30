@@ -97,7 +97,10 @@ async function runSync(force: boolean): Promise<boolean> {
   }
 
   const now = new Date();
-  const syncStamp = `${dateKey(now)}@${settings.hour}:${settings.minute}`;
+  // Times are scheduled in the phone's current time zone, so a change of zone (travel, or a
+  // daylight-saving switch) must reschedule even if today's sync already ran.
+  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone ?? '';
+  const syncStamp = `${dateKey(now)}@${settings.hour}:${settings.minute}@${timeZone}${now.getTimezoneOffset()}`;
   if (!force && (await AsyncStorage.getItem(LAST_SYNC_KEY)) === syncStamp) return true;
 
   if (!(await hasPermission())) return false;

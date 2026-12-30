@@ -2,7 +2,8 @@ import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {
   Alert,
   AppState,
-  KeyboardAvoidingView,
+  Dimensions,
+  Keyboard,
   Modal,
   Platform,
   Pressable,
@@ -140,6 +141,32 @@ function JournalEntrySheet({visible, entry, onClose}: Props) {
     return () => sub.remove();
   }, [visible]);
 
+  // Keep the content above the keyboard. KeyboardAvoidingView measures itself relative to
+  // the sheet rather than the screen, so inside a page-sheet modal it leaves the bottom of
+  // the content behind the keyboard. The sheet reaches the bottom of the screen, so pad by
+  // how far the keyboard rises from there (iOS; Android resizes the window itself).
+  const [keyboardInset, setKeyboardInset] = useState(0);
+
+  // The struggle box sits at the bottom, so bring it into view when it's focused: right
+  // away, and again once the keyboard has shrunk the scroll area (see onLayout below).
+  const scrollRef = useRef<ScrollView>(null);
+  const struggleFocusedRef = useRef(false);
+  const scrollToStruggle = useCallback(() => {
+    if (struggleFocusedRef.current) scrollRef.current?.scrollToEnd({animated: true});
+  }, []);
+  useEffect(() => {
+    if (!visible || Platform.OS !== 'ios') return;
+    const onChange = Keyboard.addListener('keyboardWillChangeFrame', e => {
+      setKeyboardInset(Math.max(0, Dimensions.get('screen').height - e.endCoordinates.screenY));
+    });
+    const onHide = Keyboard.addListener('keyboardWillHide', () => setKeyboardInset(0));
+    return () => {
+      onChange.remove();
+      onHide.remove();
+      setKeyboardInset(0);
+    };
+  }, [visible]);
+
   // Closing (button or swipe down) saves any last changes first.
   const handleClose = useCallback(() => {
     saveRef.current();
@@ -250,8 +277,19 @@ function JournalEntrySheet({visible, entry, onClose}: Props) {
           paddingHorizontal: spacing.lg,
           paddingTop: spacing.sm,
         },
+        bodyContent: {
+          flexGrow: 1,
+        },
         fieldBlock: {
           marginBottom: spacing.lg,
+        },
+        // The struggle field takes whatever height is left, above the keyboard when it's open.
+        fillFieldBlock: {
+          flex: 1,
+          minHeight: 120,
+        },
+        fillFieldWrap: {
+          flex: 1,
         },
         sectionLabel: {
           ...typography.caption1,
@@ -290,7 +328,7 @@ function JournalEntrySheet({visible, entry, onClose}: Props) {
           color: colors.text,
           lineHeight: 22,
           textAlignVertical: 'top',
-          minHeight: 90,
+          flex: 1,
           paddingTop: 0,
         },
         // ── Save status ────────────────────────────────────────────
@@ -320,9 +358,9 @@ function JournalEntrySheet({visible, entry, onClose}: Props) {
       onRequestClose={handleClose}
       onDismiss={handleClose}>
       <View style={styles.sheet}>
-        <KeyboardAvoidingView
-          style={styles.kav}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <View style={[styles.kav, {paddingBottom: keyboardInset}]}>
+          {/* A tap anywhere outside the two text boxes closes the keyboard. */}
+          <Pressable style={styles.kav} onPress={Keyboard.dismiss} accessible={false}>
 
           <View style={styles.grabber} />
           {/* Close button — above the card */}
@@ -364,7 +402,10 @@ function JournalEntrySheet({visible, entry, onClose}: Props) {
           </View>
 
           <ScrollView
+            ref={scrollRef}
+            onLayout={scrollToStruggle}
             style={styles.body}
+            contentContainerStyle={styles.bodyContent}
             keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}>
@@ -390,17 +431,24 @@ function JournalEntrySheet({visible, entry, onClose}: Props) {
             </View>
 
             {/* Struggle field */}
-            <View style={styles.fieldBlock}>
+            <View style={[styles.fieldBlock, styles.fillFieldBlock]}>
               <Text style={styles.sectionLabel}>What are you struggling with? (optional)</Text>
-              <View>
+              <View style={styles.fillFieldWrap}>
                 <View style={[styles.fieldShadow, {backgroundColor: shadowColor}]} />
-                <View style={styles.fieldCard}>
+                <View style={[styles.fieldCard, styles.fillFieldWrap]}>
                   <TextInput
                     style={styles.struggleInput}
                     placeholder="Name the struggle, give it to God..."
                     placeholderTextColor={colors.placeholder}
                     value={struggle}
                     onChangeText={setStruggle}
+                    onFocus={() => {
+                      struggleFocusedRef.current = true;
+                      setTimeout(scrollToStruggle, 50);
+                    }}
+                    onBlur={() => {
+                      struggleFocusedRef.current = false;
+                    }}
                     multiline
                     maxLength={250}
                   />
@@ -409,11 +457,12 @@ function JournalEntrySheet({visible, entry, onClose}: Props) {
             </View>
 
             <Text style={styles.autosaveNote}>Changes save automatically as you type.</Text>
-            <View style={{height: spacing.xl}} />
+            <View style={{height: spacing.lg}} />
           </ScrollView>
+          </Pressable>
 
           <KeyboardDismissButton />
-        </KeyboardAvoidingView>
+        </View>
       </View>
     </Modal>
   );
