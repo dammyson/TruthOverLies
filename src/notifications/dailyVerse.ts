@@ -10,6 +10,7 @@ import {useEffect} from 'react';
 import {AppState} from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import notifee, {
+  AlarmType,
   AndroidImportance,
   AuthorizationStatus,
   TriggerType,
@@ -148,14 +149,26 @@ async function runSync(force: boolean): Promise<boolean> {
 
   await cancelScheduled();
   for (const day of days) {
-    const trigger: TimestampTrigger = {type: TriggerType.TIMESTAMP, timestamp: day.when.getTime()};
+    const trigger: TimestampTrigger = {
+      type: TriggerType.TIMESTAMP,
+      timestamp: day.when.getTime(),
+      // Android: by default Notifee schedules through WorkManager, which battery saving can
+      // hold back for hours. An alarm that may fire while the phone is idle arrives within
+      // minutes, and unlike an exact alarm needs no special permission.
+      alarmManager: {type: AlarmType.SET_AND_ALLOW_WHILE_IDLE},
+    };
     await notifee.createTriggerNotification(
       {
         id: `${ID_PREFIX}${day.key}`,
         title: 'Verse of the Day',
         body: day.body,
         data: {type: 'verse_of_the_day', date: day.key},
-        android: {channelId: CHANNEL_ID, pressAction: {id: 'default'}},
+        android: {
+          channelId: CHANNEL_ID,
+          smallIcon: 'ic_notification',
+          color: '#3A2620',
+          pressAction: {id: 'default'},
+        },
       },
       trigger,
     );

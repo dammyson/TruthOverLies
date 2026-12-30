@@ -199,8 +199,14 @@ function MainTabNavigator() {
         minimizeBehavior="onScrollDown"
         hapticFeedbackEnabled
         tabBarActiveTintColor={colors.primaryDark}
-        tabBarInactiveTintColor={colors.tabIdle}
+        // Android's labelled tabs need more contrast than the iOS glass bar.
+        tabBarInactiveTintColor={isIOS ? colors.tabIdle : colors.muted}
         tabBarStyle={isIOS ? undefined : {backgroundColor: colors.surfaceStrong}}
+        // Android (Material 3): label every tab, and show the soft pill behind the active icon.
+        labeled={isIOS ? undefined : true}
+        activeIndicatorColor={isIOS ? undefined : colors.badgeBg}
+        rippleColor={isIOS ? undefined : colors.backgroundAccentSoft}
+        tabLabelStyle={isIOS ? undefined : {fontSize: 12, fontWeight: '600'}}
       />
       {showFab && (
         <FloatingJournalButton onPress={() => setJournalOpen(true)} />
