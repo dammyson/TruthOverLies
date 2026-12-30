@@ -10,7 +10,7 @@ import SwiftUI
 
 private let appGroup = "group.com.truthoverlies.shared"
 private let verseStorageKey = "widget_verse"
-private let apiBaseURL = "https://test-api.truthoverlies.cloud/api"
+private let apiBaseURL = "https://api.truthoverlies.cloud/api"
 
 private struct VersePayload: Decodable {
     let text: String
