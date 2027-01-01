@@ -11,7 +11,8 @@ import {useTheme} from '../../context/ThemeContext';
 import {RootStackParamList} from '../../navigation/RootNavigator';
 import {spacing} from '../../theme/spacing';
 import {PlanHero} from './PlanCover';
-import {DayStateBadge, ProgressBar, progressLine, usePlanStyles} from './planStyles';
+import {PlanDayList} from './PlanDayList';
+import {ProgressBar, progressLine, usePlanStyles} from './planStyles';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'PlanProgress'>;
 
@@ -144,38 +145,11 @@ function PlanProgressScreen({navigation, route}: Props) {
         )}
 
         <Text style={[styles.eyebrow, styles.sectionGap]}>Days</Text>
-        {progress.days.map(day => (
-          <Pressable
-            key={day.dayNumber}
-            disabled={day.locked}
-            accessibilityRole="button"
-            accessibilityState={{disabled: day.locked}}
-            accessibilityHint={day.locked ? `Opens on ${dayjs(day.date).format('dddd D MMMM')}` : undefined}
-            style={({pressed}) => [styles.card, day.locked && {opacity: 0.55}, pressed && {opacity: 0.8}]}
-            onPress={() =>
-              navigation.navigate('PlanDay', {
-                enrollmentId,
-                dayNumber: day.dayNumber,
-              })
-            }
-          >
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: 8,
-              }}
-            >
-              <Text style={styles.subtle}>Day {day.dayNumber}</Text>
-              <DayStateBadge state={day.state} date={day.date} />
-            </View>
-            <Text style={[styles.cardTitle, {marginTop: 4}]}>{day.title}</Text>
-            {day.scriptureReferences.length ? (
-              <Text style={[styles.subtle, {marginTop: 2}]}>{day.scriptureReferences.join(' · ')}</Text>
-            ) : null}
-          </Pressable>
-        ))}
+        <PlanDayList
+          days={progress.days}
+          focusDay={finished ? 1 : progress.nextDay ?? progress.currentDay}
+          onOpen={dayNumber => navigation.navigate('PlanDay', {enrollmentId, dayNumber})}
+        />
 
         {finished ? (
           <Pressable accessibilityRole="button" style={styles.secondaryButton} onPress={restart}>

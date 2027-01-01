@@ -11,6 +11,7 @@ import {useTheme} from '../../context/ThemeContext';
 import {RootStackParamList} from '../../navigation/RootNavigator';
 import {spacing} from '../../theme/spacing';
 import {PlanHero} from './PlanCover';
+import {PlanDayList} from './PlanDayList';
 import {usePlanStyles} from './planStyles';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'PlanDetail'>;
@@ -158,15 +159,7 @@ function PlanDetailScreen({navigation, route}: Props) {
         ) : null}
 
         <Text style={[styles.eyebrow, styles.sectionGap]}>What's inside</Text>
-        {plan.days.map(day => (
-          <View key={day.dayNumber} style={styles.card}>
-            <Text style={styles.subtle}>Day {day.dayNumber}</Text>
-            <Text style={[styles.cardTitle, {marginTop: 2}]}>{day.title}</Text>
-            {day.scriptureReferences.length ? (
-              <Text style={[styles.subtle, {marginTop: 4}]}>{day.scriptureReferences.join(' · ')}</Text>
-            ) : null}
-          </View>
-        ))}
+        <PlanDayList days={plan.days} />
       </View>
     </ScrollView>
   );
