@@ -20,7 +20,7 @@ import {RootStackParamList} from '../../navigation/RootNavigator';
 import {radius, spacing} from '../../theme/spacing';
 import {typography} from '../../theme/typography';
 import {CoverCard, PlanCover, planPalette} from './PlanCover';
-import {ProgressBar, usePlanStyles} from './planStyles';
+import {LoadError, ProgressBar, usePlanStyles} from './planStyles';
 
 /** The Plans tab: the user's plans in progress, then every other published plan. */
 function PlansScreen() {
@@ -55,6 +55,12 @@ function PlansScreen() {
       load();
     }, [load]),
   );
+
+  const nothingLoaded = !plans?.length && !mine.length;
+  const retry = () => {
+    setPlans(null);
+    load();
+  };
 
   const startedIds = new Set(mine.map(p => p.planId));
   const explore = (plans ?? []).filter(p => !startedIds.has(p.id));
@@ -105,7 +111,8 @@ function PlansScreen() {
         </Text>
       </View>
 
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {/* With nothing loaded, the error takes the list's place below instead. */}
+      {error && !nothingLoaded ? <Text style={styles.error}>{error}</Text> : null}
 
       {mine.length ? (
         <>
@@ -160,6 +167,8 @@ function PlansScreen() {
         <View style={styles.center}>
           <ActivityIndicator color={colors.primary} />
         </View>
+      ) : error && nothingLoaded ? (
+        <LoadError message={error} onRetry={retry} />
       ) : explore.length === 0 ? (
         <View style={styles.card}>
           <Text style={styles.cardTitle}>{mine.length ? "You've started every plan" : 'No plans yet'}</Text>

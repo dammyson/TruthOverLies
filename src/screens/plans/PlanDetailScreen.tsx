@@ -12,7 +12,7 @@ import {RootStackParamList} from '../../navigation/RootNavigator';
 import {spacing} from '../../theme/spacing';
 import {PlanHero} from './PlanCover';
 import {PlanDayList} from './PlanDayList';
-import {usePlanStyles} from './planStyles';
+import {LoadError, usePlanStyles} from './planStyles';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'PlanDetail'>;
 
@@ -26,17 +26,18 @@ function PlanDetailScreen({navigation, route}: Props) {
   const [error, setError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
 
-  useFocusEffect(
-    useCallback(() => {
-      if (!authToken) {
-        setError('Sign in to read and start devotional plans.');
-        return;
-      }
-      getPlan(authToken, planId)
-        .then(setPlan)
-        .catch(e => setError(e instanceof Error ? e.message : 'Could not load this plan.'));
-    }, [authToken, planId]),
-  );
+  const load = useCallback(() => {
+    if (!authToken) {
+      setError('Sign in to read and start devotional plans.');
+      return;
+    }
+    setError(null);
+    getPlan(authToken, planId)
+      .then(setPlan)
+      .catch(e => setError(e instanceof Error ? e.message : 'Could not load this plan.'));
+  }, [authToken, planId]);
+
+  useFocusEffect(load);
 
   const start = async () => {
     if (!authToken || !plan) return;
@@ -68,8 +69,10 @@ function PlanDetailScreen({navigation, route}: Props) {
           paddingTop: insets.top + 64,
         }}
       >
-        {error ? (
+        {error && !authToken ? (
           <Text style={styles.error}>{error}</Text>
+        ) : error ? (
+          <LoadError message={error} onRetry={load} />
         ) : (
           <ActivityIndicator style={{marginTop: 40}} color={colors.primary} />
         )}

@@ -1,5 +1,9 @@
 import {API_BASE} from './config';
-import {ApiError} from './types';
+import {ApiError, NetworkError} from './types';
+
+const REQUEST_TIMEOUT_MS = 20000;
+const OFFLINE_MESSAGE = "You're offline. Check your connection and try again.";
+const TIMEOUT_MESSAGE = 'This is taking longer than usual. Check your connection and try again.';
 
 async function request<T>(
   path: string,
@@ -23,7 +27,24 @@ async function request<T>(
     }
   }
 
-  const response = await fetch(url, {...options, headers});
+  // Without a limit, a slow or captive connection leaves screens spinning forever.
+  const controller = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, REQUEST_TIMEOUT_MS);
+
+  let response: Response;
+  try {
+    response = await fetch(url, {...options, headers, signal: controller.signal});
+  } catch (e) {
+    // fetch only rejects when the server was never reached: offline, DNS failure or the time limit.
+    console.warn(`[API] ⚠️ ${method} ${url} → ${timedOut ? 'timed out' : 'no connection'}`, e);
+    throw new NetworkError(timedOut ? TIMEOUT_MESSAGE : OFFLINE_MESSAGE, timedOut);
+  } finally {
+    clearTimeout(timer);
+  }
 
   if (!response.ok) {
     let message = `Request failed (${response.status})`;
