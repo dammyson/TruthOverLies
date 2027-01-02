@@ -12,7 +12,7 @@ import {typography} from '../../theme/typography';
 import {radius, spacing} from '../../theme/spacing';
 import {PassageTarget} from '../../utils/verseNavigation';
 import {PlanPassage} from './PlanPassage';
-import {DayStateBadge, usePlanStyles} from './planStyles';
+import {DayStateBadge, LoadError, usePlanStyles} from './planStyles';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'PlanDay'>;
 
@@ -82,7 +82,7 @@ function PlanDayScreen({navigation, route}: Props) {
         }}
       >
         {error ? (
-          <Text style={styles.error}>{error}</Text>
+          <LoadError message={error} onRetry={load} />
         ) : (
           <ActivityIndicator style={{marginTop: 40}} color={colors.primary} />
         )}

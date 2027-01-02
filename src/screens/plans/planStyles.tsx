@@ -1,5 +1,5 @@
 import React, {useMemo} from 'react';
-import {StyleSheet, Text, View} from 'react-native';
+import {Pressable, StyleSheet, Text, View} from 'react-native';
 import dayjs from 'dayjs';
 
 import {PlanDayState} from '../../api/devotionalPlans';
@@ -91,6 +91,29 @@ export function usePlanStyles() {
         center: {paddingVertical: spacing.xxl, alignItems: 'center'},
       }),
     [colors, isDark],
+  );
+}
+
+/** Shown in place of content that failed to load, with a way to try again. */
+export function LoadError({message, onRetry}: {message: string; onRetry: () => void}) {
+  const styles = usePlanStyles();
+  const {colors} = useTheme();
+  return (
+    <View style={[styles.card, {alignItems: 'center', paddingVertical: spacing.lg}]} accessibilityRole="alert">
+      <Text style={[styles.cardTitle, {textAlign: 'center'}]}>Couldn't load this</Text>
+      <Text style={[styles.subtle, {marginTop: 4, textAlign: 'center'}]}>{message}</Text>
+      <Pressable
+        accessibilityRole="button"
+        onPress={onRetry}
+        style={({pressed}) => [
+          styles.secondaryButton,
+          {marginTop: spacing.md, paddingHorizontal: spacing.lg, alignSelf: 'stretch'},
+          pressed && {opacity: 0.7},
+        ]}
+      >
+        <Text style={[styles.secondaryButtonText, {color: colors.primaryDark}]}>Try again</Text>
+      </Pressable>
+    </View>
   );
 }
 

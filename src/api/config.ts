@@ -1,6 +1,6 @@
 type AppEnv = 'local' | 'dev' | 'prod';
 
-const APP_ENV: AppEnv = 'local';
+const APP_ENV: AppEnv = 'prod';
 
 const BASE_URLS: Record<AppEnv, string> = {
   local: 'http://127.0.0.1:8000',

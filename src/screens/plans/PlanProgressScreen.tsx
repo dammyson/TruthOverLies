@@ -12,7 +12,7 @@ import {RootStackParamList} from '../../navigation/RootNavigator';
 import {spacing} from '../../theme/spacing';
 import {PlanHero} from './PlanCover';
 import {PlanDayList} from './PlanDayList';
-import {ProgressBar, progressLine, usePlanStyles} from './planStyles';
+import {LoadError, ProgressBar, progressLine, usePlanStyles} from './planStyles';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'PlanProgress'>;
 
@@ -25,14 +25,15 @@ function PlanProgressScreen({navigation, route}: Props) {
   const [progress, setProgress] = useState<PlanProgress | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  useFocusEffect(
-    useCallback(() => {
-      if (!authToken) return;
-      getProgress(authToken, enrollmentId)
-        .then(setProgress)
-        .catch(e => setError(e instanceof Error ? e.message : 'Could not load your progress.'));
-    }, [authToken, enrollmentId]),
-  );
+  const load = useCallback(() => {
+    if (!authToken) return;
+    setError(null);
+    getProgress(authToken, enrollmentId)
+      .then(setProgress)
+      .catch(e => setError(e instanceof Error ? e.message : 'Could not load your progress.'));
+  }, [authToken, enrollmentId]);
+
+  useFocusEffect(load);
 
   const confirmLeave = () =>
     Alert.alert('Leave this plan?', "Your progress won't be kept. You can start the plan again any time.", [
@@ -73,7 +74,7 @@ function PlanProgressScreen({navigation, route}: Props) {
         }}
       >
         {error ? (
-          <Text style={styles.error}>{error}</Text>
+          <LoadError message={error} onRetry={load} />
         ) : (
           <ActivityIndicator style={{marginTop: 40}} color={colors.primary} />
         )}

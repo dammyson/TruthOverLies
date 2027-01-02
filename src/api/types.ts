@@ -92,3 +92,14 @@ export class ApiError extends Error {
     this.status = status;
   }
 }
+
+/** The server couldn't be reached: no connection, or the request took too long. */
+export class NetworkError extends Error {
+  timedOut: boolean;
+
+  constructor(message: string, timedOut = false) {
+    super(message);
+    this.name = 'NetworkError';
+    this.timedOut = timedOut;
+  }
+}
